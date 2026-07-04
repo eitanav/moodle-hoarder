@@ -559,19 +559,39 @@ async function _mhSetRefererRule(origin) {
   } catch (e) { console.log('[MH] referer rule failed:', e && e.message || e); }
 }
 
-async function _mhDownloadOne(job) {
-  const { playUrl, filename } = job;
-  let tabId = null, blobUrl = null;
+// Open a recording's playback page in a hidden tab and capture the signed
+// ssrweb MP4 URL, closing the tab when done. Needs live Zoom session cookies
+// (the playback page won't load without them) — which is exactly why the
+// queue captures all signed URLs UP FRONT: the signed URL itself embeds its
+// authorization and stays valid for hours with no cookies at all.
+async function _mhCaptureFreshSignedUrl(playUrl) {
+  let tabId = null;
   try {
-    // 1) Open the playback page in a hidden tab and capture the signed MP4 URL.
-    console.log('[MH] step1: opening playback tab', playUrl);
     const tab = await chrome.tabs.create({ url: playUrl, active: false });
     tabId = tab.id;
     await new Promise(r => setTimeout(r, 3500));
-    const signed = await _mhCaptureSignedUrl(tabId);
-    try { if (tabId) { await chrome.tabs.remove(tabId); tabId = null; } } catch {}
-    console.log('[MH] step1 result: signed URL =', signed ? signed.slice(0, 80) + '… (len ' + signed.length + ')' : 'NULL');
-    if (!signed) return { error: 'לא נתפס קישור וידאו (הנגן לא נטען או הקישור פג — סרוק מחדש סמוך ללחיצה)' };
+    return await _mhCaptureSignedUrl(tabId);
+  } catch (e) {
+    console.log('[MH] capture failed:', e && e.message || e);
+    return null;
+  } finally {
+    if (tabId) { try { await chrome.tabs.remove(tabId); } catch {} }
+  }
+}
+
+async function _mhDownloadOne(job) {
+  const { playUrl, filename } = job;
+  let blobUrl = null;
+  try {
+    // 1) Signed MP4 URL: normally captured up front for the whole queue (see
+    //    _mhProcessQueue phase A); capture on the spot only if it's missing.
+    let signed = job.signedUrl || null;
+    if (!signed) {
+      console.log('[MH] step1: opening playback tab', playUrl);
+      signed = await _mhCaptureFreshSignedUrl(playUrl);
+      console.log('[MH] step1 result: signed URL =', signed ? signed.slice(0, 80) + '… (len ' + signed.length + ')' : 'NULL');
+    }
+    if (!signed) return { error: 'לא נתפס קישור וידאו (הנגן לא נטען או שפג תוקף הגישה ל-Zoom — פתח את דף ההקלטות מחדש ממודל ונסה שוב)' };
     // 2) Fetch the bytes in the offscreen doc (extension origin → no CORS).
     //    First install the account-domain Referer rule (some CDN nodes need it).
     let refOrigin = 'https://zoom.us';
@@ -579,7 +599,15 @@ async function _mhDownloadOne(job) {
     await _mhSetRefererRule(refOrigin);
     console.log('[MH] step2: ensuring offscreen + fetching in offscreen…');
     await _mhEnsureOffscreen();
-    const resp = await _mhOffscreenFetch(signed);
+    let resp = await _mhOffscreenFetch(signed);
+    if (!resp.ok && job.signedUrl) {
+      // The pre-captured URL may have expired while earlier downloads ran
+      // (signed URLs live for hours, but very long queues can outlast them).
+      // Re-capture once from the playback page and retry.
+      console.log('[MH] step2 failed on pre-captured URL (' + (resp.error || '?') + ') — re-capturing…');
+      const fresh = await _mhCaptureFreshSignedUrl(playUrl);
+      if (fresh && fresh !== signed) resp = await _mhOffscreenFetch(fresh);
+    }
     console.log('[MH] step2 result:', resp && resp.ok ? ('blob ok, size=' + resp.size) : ('FAIL ' + JSON.stringify(resp)));
     if (!resp.ok) return { error: 'fetch נכשל (' + (resp.error || '?') + ')' };
     blobUrl = resp.blobUrl;
@@ -611,12 +639,11 @@ async function _mhDownloadOne(job) {
   } catch (e) {
     console.log('[MH] _mhDownloadOne THREW:', e && e.message || e);
     return { error: String(e && e.message || e) };
-  } finally {
-    // NOTE: do NOT revoke the blob here — the chrome.downloads path revokes
-    // after completion, and the anchor-fallback path relies on the offscreen's
-    // own 30-min backstop (revoking now would abort an in-progress download).
-    if (tabId) { try { await chrome.tabs.remove(tabId); } catch {} }
   }
+  // NOTE: the blob is not revoked here — the chrome.downloads path revokes
+  // after completion, and the anchor-fallback path relies on the offscreen's
+  // own 30-min backstop (revoking earlier would abort an in-progress download).
+  // Capture tabs are closed inside _mhCaptureFreshSignedUrl.
 }
 
 async function _mhProcessQueue() {
@@ -625,6 +652,29 @@ async function _mhProcessQueue() {
   _mhCancelRequested = false;
   _mhKeepaliveStart();
   try {
+    // Phase A: capture the signed MP4 URL for EVERY queued job up front,
+    // while the Zoom session cookies are still fresh (right after the scan).
+    // The signed CloudFront URL embeds its own authorization and stays valid
+    // for hours with no cookies, so the multi-GB downloads that follow can no
+    // longer die because the LTI session expired mid-queue — which is what
+    // happened when each job only opened its playback page after all the
+    // previous downloads finished.
+    const toCapture = _mhDlQueue.filter(j => !j.signedUrl);
+    for (let k = 0; k < toCapture.length && !_mhCancelRequested; k++) {
+      const j = toCapture[k];
+      await _mhSetStatus({
+        kind: 'zoom-videos', state: 'running', batchId: _mhDlBatch?.id,
+        filename: `מכין קישורים ${k + 1}/${toCapture.length}: ${j.filename}`,
+        currentIndex: 0, total: _mhDlBatch?.total || _mhDlQueue.length,
+        completed: _mhDlBatch?.completed || 0, failed: _mhDlBatch?.failed || 0,
+        remaining: _mhDlQueue.length, bytes: _mhDlBatch?.bytes || 0,
+        courseName: _mhDlBatch?.courseName || '', sourceUrl: _mhDlBatch?.sourceUrl || '',
+      });
+      j.signedUrl = (await _mhCaptureFreshSignedUrl(j.playUrl)) || null;
+      console.log('[MH] pre-capture', (k + 1) + '/' + toCapture.length, j.filename, j.signedUrl ? 'OK' : 'MISS');
+    }
+    if (toCapture.length) await _mhPersistQueue(null);
+
     while (_mhDlQueue.length && !_mhCancelRequested) {
       const job = _mhDlQueue.shift();
       const batch = _mhEnsureBatch();
