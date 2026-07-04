@@ -1462,7 +1462,10 @@ $('downloadZoomVideos').addEventListener('click', async () => {
     chrome.runtime.sendMessage({
       type: 'mh-download-recs', jobs: dlList, courseName: title, sourceUrl: zoomScanned.data?.pageUrl || '',
     });
-    setStatus(`🎥 ${dlList.length} הורדות נכנסו לתור. ההורדה רצה ברקע אחת בכל פעם — אפשר לסגור את הפופאפ.`);
+    const queuedNote = dlList.length < selected.length
+      ? `🎥 ${dlList.length} מתוך ${selected.length} שנבחרו נכנסו לתור (לשאר לא חולץ קישור ייחודי).`
+      : `🎥 ${dlList.length} הורדות נכנסו לתור.`;
+    setStatus(`${queuedNote} ההורדה רצה ברקע אחת בכל פעם — אפשר לסגור את הפופאפ.`);
     notify('Moodle Hoarder', `Zoom: ${dlList.length} הורדות וידאו בתור`);
     const cancelBtn = document.getElementById('cancelZoomDownload');
     if (cancelBtn) {
@@ -3974,10 +3977,63 @@ async function clickZoomPrevPage(tabId) {
 // path the list is already there and waitForListPage returns within ~100ms, so a
 // recording that already opens fine is unaffected. Recovery only runs on failure
 // and reuses the existing helpers (no resolver helper is modified).
-async function ensureOnZoomList(tabId) {
+async function ensureOnZoomList(tabId, listUrl) {
   if (await waitForListPage(tabId, 1200)) return true;
   await navigateBackInZoom(tabId);
-  return waitForListPage(tabId, 6000);
+  if (await waitForListPage(tabId, 4000)) return true;
+  // Last resort. Zoom's current LTI page (applications.zoom.us/lti/rich)
+  // routes the SAME frame to /home/recording/detail, and there neither the
+  // breadcrumb click nor history.back() reliably restores the list — the tab
+  // stays stuck on one recording's detail view (confirmed by a user debug
+  // dump scanned at .../recording/detail with 0 tables). Since we remembered
+  // the list's URL before opening the recording, drive the frame straight
+  // back to it.
+  if (listUrl) {
+    await forceZoomFrameNavigate(tabId, listUrl);
+    await waitForZoomList(tabId);
+    return waitForListPage(tabId, 6000);
+  }
+  return false;
+}
+
+// Remember where the recordings LIST lives: returns the href of the frame that
+// currently renders the recordings table (empty string if none found).
+async function getZoomListLocation(tabId) {
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      func: () => {
+        const ZOOM_ID_RE = /\b\d{3,4}\s+\d{3,4}\s+\d{3,4}\b/;
+        for (const table of document.querySelectorAll('table')) {
+          for (const row of table.querySelectorAll('tbody tr')) {
+            if (ZOOM_ID_RE.test(row.textContent || '')) return location.href;
+          }
+        }
+        return null;
+      },
+    });
+    return results.map(r => r?.result).find(Boolean) || '';
+  } catch { return ''; }
+}
+
+// Point the Zoom LTI frame back at a URL we captured earlier. Only frames on
+// the same origin as the target are touched, so the Moodle top frame (or any
+// other frame) is never navigated by mistake.
+async function forceZoomFrameNavigate(tabId, url) {
+  let origin = '';
+  try { origin = new URL(url).origin; } catch { return; }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      args: [url, origin],
+      func: (target, expectedOrigin) => {
+        if (location.origin !== expectedOrigin) return;
+        if (location.href === target) { location.reload(); return; }
+        location.href = target;
+      },
+    });
+  } catch {}
+  await new Promise(r => setTimeout(r, 1500));
 }
 
 async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
@@ -3994,6 +4050,11 @@ async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
   // need to know that — every page iteration starts with an explicit
   // navigation to the target page number.
   let currentPage = null;
+  // Every share URL accepted so far. A "new" capture that only repeats one of
+  // these means Zoom silently stayed on the previous recording's detail view —
+  // the bug that downloaded the same video under six different names.
+  const seenShare = new Set();
+  let listUrl = '';
 
   for (let p = 1; p <= totalPages; p++) {
     const onPage = recordings.filter(r => (r.page || 1) === p);
@@ -4007,6 +4068,9 @@ async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
       continue;
     }
     await waitForZoomList(tabId);
+    // Snapshot the list's address while we're actually on it, so recovery can
+    // force-navigate back here after a recording's detail view traps the frame.
+    listUrl = (await getZoomListLocation(tabId)) || listUrl;
 
     for (let i = 0; i < onPage.length; i++) {
       const rec = onPage[i];
@@ -4014,27 +4078,42 @@ async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
       const short = (rec.date || '').slice(0, 12);
       onProgress?.(`(${recDone}/${recordings.length}) [עמוד ${p}] ${rec.topic} — ${short}`);
 
-      // Settle on the list first, then open this row. If the click doesn't land
-      // or the detail page never renders (usually the list was still
-      // transitioning from the previous recording), re-settle and try this same
-      // recording once more before giving up. Only the failure path does extra
-      // work, so a recording that already opens fine behaves exactly as before.
-      await ensureOnZoomList(tabId);
-      let clicked = await clickRecordingRow(tabId, i);
-      let detail = clicked ? await waitForDetailPage(tabId, 8000) : { url: '', urls: [] };
-      if (!clicked || !detail.url) {
-        await ensureOnZoomList(tabId);
-        clicked = await clickRecordingRow(tabId, i);
-        if (clicked) detail = await waitForDetailPage(tabId, 8000);
-      }
-      if (!clicked) { rec.error = 'click failed'; continue; }
+      // Open row i and capture THIS recording's share URL. On Zoom's current
+      // LTI page the frame can silently stay on the previous recording's
+      // detail view; without validation that captured recording #1's URL for
+      // every row (same video downloaded under different names). So each
+      // capture is checked against everything accepted so far, and a
+      // stale/duplicate/empty capture gets one forced return-to-list + retry
+      // before giving up. Recordings that open normally take the same path as
+      // before — the recovery work only runs on failure.
+      const attemptOpen = async () => {
+        if (!(await ensureOnZoomList(tabId, listUrl))) return null;
+        if (!(await clickRecordingRow(tabId, i))) return null;
+        const detail = await waitForDetailPage(tabId, 8000);
+        let urls = detail.urls;
+        if (!urls.length) urls = await clickPlayAndCaptureUrl(tabId);
+        return { url: detail.url, urls };
+      };
+      const freshOf = (a) => (a ? a.urls.filter(u => !seenShare.has(u)) : []);
 
-      rec.detailUrl = detail.url;
-      rec.shareUrls = detail.urls;
-      if (!rec.shareUrls.length) {
-        const captured = await clickPlayAndCaptureUrl(tabId);
-        if (captured.length) rec.shareUrls = captured;
-        else rec.error = 'no URL on detail; play-button click captured nothing';
+      let attempt = await attemptOpen();
+      if (!freshOf(attempt).length) {
+        // Nothing captured, or only URLs we already took from a previous
+        // recording — force our way back to the list and retry this row once.
+        const second = await attemptOpen();
+        if (second && (freshOf(second).length || !attempt)) attempt = second;
+      }
+
+      if (!attempt) { rec.error = 'could not reopen the recordings list / click row'; continue; }
+      rec.detailUrl = attempt.url;
+      const fresh = freshOf(attempt);
+      if (fresh.length) {
+        rec.shareUrls = fresh;
+        for (const u of fresh) seenShare.add(u);
+      } else if (attempt.urls.length) {
+        rec.error = 'stale capture: got the same share URL as a previous recording (Zoom stayed on the old detail view)';
+      } else {
+        rec.error = 'no URL on detail; play-button click captured nothing';
       }
 
       if (debugHtml === null) {
