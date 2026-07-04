@@ -4019,21 +4019,31 @@ async function getZoomListLocation(tabId) {
 // Point the Zoom LTI frame back at a URL we captured earlier. Only frames on
 // the same origin as the target are touched, so the Moodle top frame (or any
 // other frame) is never navigated by mistake.
+//
+// CRITICAL: this must be an SPA-internal route change ONLY. A real page load
+// (location.href / location.reload) re-requests the LTI route without the
+// launch context, and Zoom answers with an "unauthorized" page that kills the
+// whole session until the user relaunches from Moodle (v2.9.7 regression).
+// pushState + popstate lets the client-side router re-render the list without
+// any server request — worst case it does nothing and we simply stay put.
 async function forceZoomFrameNavigate(tabId, url) {
   let origin = '';
   try { origin = new URL(url).origin; } catch { return; }
   try {
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
+      world: 'MAIN',
       args: [url, origin],
       func: (target, expectedOrigin) => {
         if (location.origin !== expectedOrigin) return;
-        if (location.href === target) { location.reload(); return; }
-        location.href = target;
+        try {
+          history.pushState(null, '', target);
+          window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+        } catch {}
       },
     });
   } catch {}
-  await new Promise(r => setTimeout(r, 1500));
+  await new Promise(r => setTimeout(r, 1200));
 }
 
 async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
