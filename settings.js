@@ -122,6 +122,14 @@ const SETTINGS_DEFAULTS = {
   // preference comes from the #zoomQuality dropdown at click time.
   // (The old downloadRecordings boolean was removed in v1.25 when the
   // single combined button split into two.)
+
+  // How many Zoom VIDEOS to download simultaneously (1-3). Each video is
+  // assembled as a full Blob in memory before being saved, so every parallel
+  // download holds up to ~2GB of RAM. '1' (default) is safe on any machine;
+  // '2' is for ~16GB-RAM machines; '3' for 32GB and can crash the browser if
+  // memory runs out. Stored as a string (radios control); consumers
+  // parseInt + clamp to 1-3.
+  videoConcurrency: '1',
 };
 
 // Theme persists to localStorage too so the popup/options HTML can apply

@@ -1459,13 +1459,18 @@ $('downloadZoomVideos').addEventListener('click', async () => {
     }
     setProgress(0, dlList.length);
     const title = zoomHistoryTitle(withUrls);
+    const videoConcurrency = Math.max(1, Math.min(3, parseInt(CACHED_SETTINGS?.videoConcurrency, 10) || 1));
     chrome.runtime.sendMessage({
       type: 'mh-download-recs', jobs: dlList, courseName: title, sourceUrl: zoomScanned.data?.pageUrl || '',
+      concurrency: videoConcurrency,
     });
     const queuedNote = dlList.length < selected.length
       ? `🎥 ${dlList.length} מתוך ${selected.length} שנבחרו נכנסו לתור (לשאר לא חולץ קישור ייחודי).`
       : `🎥 ${dlList.length} הורדות נכנסו לתור.`;
-    setStatus(`${queuedNote} ההורדה רצה ברקע אחת בכל פעם — אפשר לסגור את הפופאפ.`);
+    const pace = videoConcurrency > 1
+      ? `ההורדה רצה ברקע ${videoConcurrency} במקביל (עד ~${videoConcurrency * 2}GB RAM בשיא) — אפשר לסגור את הפופאפ.`
+      : 'ההורדה רצה ברקע אחת בכל פעם — אפשר לסגור את הפופאפ.';
+    setStatus(`${queuedNote} ${pace}`);
     notify('Moodle Hoarder', `Zoom: ${dlList.length} הורדות וידאו בתור`);
     const cancelBtn = document.getElementById('cancelZoomDownload');
     if (cancelBtn) {

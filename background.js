@@ -339,17 +339,18 @@ function _mhKeepaliveStop() {
   if (_mhKeepaliveTimer) { clearInterval(_mhKeepaliveTimer); _mhKeepaliveTimer = null; }
 }
 
-async function _mhPersistQueue(currentJob) {
+async function _mhPersistQueue(currentJobs) {
   try {
     const batch = _mhDlBatch ? {
       id: _mhDlBatch.id, startedAt: _mhDlBatch.startedAt, total: _mhDlBatch.total,
       completed: _mhDlBatch.completed, failed: _mhDlBatch.failed, bytes: _mhDlBatch.bytes,
       courseName: _mhDlBatch.courseName || '', sourceUrl: _mhDlBatch.sourceUrl || '',
+      concurrency: _mhDlBatch.concurrency || 1,
     } : null;
     await chrome.storage.local.set({
       mhDlPending: {
         at: Date.now(),
-        queue: [...(currentJob ? [currentJob] : []), ..._mhDlQueue],
+        queue: [...(currentJobs || []), ..._mhDlQueue],
         batch,
       },
     });
@@ -675,20 +676,32 @@ async function _mhProcessQueue() {
     }
     if (toCapture.length) await _mhPersistQueue(null);
 
+    // Phase B: download. Runs `concurrency` workers pulling from the shared
+    // queue (1 = the classic serial behaviour). Every parallel download holds
+    // a full video Blob in memory, so the cap is 3 and the options UI warns
+    // about RAM; the in-flight set keeps the persisted snapshot correct so a
+    // worker death still resumes every unfinished job.
+    const concurrency = Math.max(1, Math.min(3, parseInt(_mhDlBatch?.concurrency, 10) || 1));
+    const inFlight = new Set();
+    const runWorker = async () => {
     while (_mhDlQueue.length && !_mhCancelRequested) {
       const job = _mhDlQueue.shift();
+      if (!job) break;
       const batch = _mhEnsureBatch();
-      // Snapshot BEFORE the job runs (current job included) — if the worker
-      // dies mid-download, the resumed worker redoes this job, not skips it.
-      await _mhPersistQueue(job);
-      const currentIndex = batch.completed + batch.failed + 1;
+      // Snapshot BEFORE the job runs (all in-flight jobs included) — if the
+      // worker dies mid-download, the resumed worker redoes them, not skips.
+      inFlight.add(job);
+      await _mhPersistQueue([...inFlight]);
+      const currentIndex = batch.completed + batch.failed + inFlight.size;
       await _mhSetStatus({
         kind: 'zoom-videos', state: 'running', batchId: batch.id,
-        filename: job.filename, currentIndex, total: batch.total,
+        filename: inFlight.size > 1 ? `${job.filename} (+${inFlight.size - 1} במקביל)` : job.filename,
+        currentIndex, total: batch.total,
         completed: batch.completed, failed: batch.failed, remaining: Math.max(0, batch.total - currentIndex + 1),
         bytes: batch.bytes, courseName: batch.courseName || '', sourceUrl: batch.sourceUrl || '',
       });
       const res = await _mhDownloadOne(job);
+      inFlight.delete(job);
       if (res.ok) {
         batch.completed++;
         batch.bytes += res.bytes || 0;
@@ -711,8 +724,12 @@ async function _mhProcessQueue() {
         });
         _mhNotify(`❌ נכשל: ${job.filename} — ${res.error}`, 'Moodle Hoarder — וידאו');
       }
-      await _mhPersistQueue(null);
+      await _mhPersistQueue([...inFlight]);
     }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, Math.max(1, _mhDlQueue.length)) }, () => runWorker())
+    );
     await _mhClearPersistedQueue();
     if (_mhDlBatch) {
       if (_mhCancelRequested) {
@@ -768,8 +785,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg?.type === 'mh-download-recs' && Array.isArray(msg.jobs) && msg.jobs.length) {
-    console.log('[MH] mh-download-recs received:', msg.jobs.length, 'jobs');
-    _mhEnsureBatch(msg.jobs.length, { courseName: msg.courseName || '', sourceUrl: msg.sourceUrl || '' });
+    const concurrency = Math.max(1, Math.min(3, parseInt(msg.concurrency, 10) || 1));
+    console.log('[MH] mh-download-recs received:', msg.jobs.length, 'jobs, concurrency', concurrency);
+    _mhEnsureBatch(msg.jobs.length, { courseName: msg.courseName || '', sourceUrl: msg.sourceUrl || '', concurrency });
     for (const job of msg.jobs) {
       _mhDlQueue.push({
         playUrl: job.playUrl, filename: job.filename || 'recording.mp4',

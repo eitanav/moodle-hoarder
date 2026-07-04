@@ -580,6 +580,19 @@
       <input type="number" min="1" max="5" step="1" data-setting="transcriptConcurrency" placeholder="3">
     </div>
   </div>
+  <div class="row">
+    <div class="label">
+      <div class="name" data-i18n="opt.zoom.videoconc.name">הורדת סרטונים (MP4) במקביל</div>
+      <div class="hint" data-i18n="opt.zoom.videoconc.hint">כל סרטון (200MB–2GB) נבנה בזיכרון לפני השמירה, אז כל הורדה מקבילה תופסת עד ~2GB RAM. <strong>1</strong> — עד ~2GB, יציב בכל מחשב (ברירת מחדל). <strong>2</strong> — עד ~4-5GB בשיא, מומלץ רק עם 16GB RAM ומעלה. <strong>3</strong> — עד ~6-8GB בשיא, רק עם 32GB. ⚠️ ערך גבוה מדי עלול להקריס טאבים או את הדפדפן כשהזיכרון אוזל — אם הורדות מתחילות להיכשל, חזור ל-1.</div>
+    </div>
+    <div class="control">
+      <div class="radios" data-setting="videoConcurrency">
+        <label><input type="radio" name="videoConcurrency" value="1"><span data-i18n="opt.zoom.videoconc.v1">1 — יציב</span></label>
+        <label><input type="radio" name="videoConcurrency" value="2"><span data-i18n="opt.zoom.videoconc.v2">2 — מהיר</span></label>
+        <label><input type="radio" name="videoConcurrency" value="3"><span data-i18n="opt.zoom.videoconc.v3">3 — מקסימום</span></label>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section>

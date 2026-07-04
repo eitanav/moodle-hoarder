@@ -202,6 +202,11 @@ const MH_STRINGS = {
     'opt.zoom.format.vtt': 'רק VTT',
     'opt.zoom.concurrency.name': 'מספר הקלטות במקביל',
     'opt.zoom.concurrency.hint': 'כמה תמלילים לחלץ בו-זמנית. 3 זה איזון טוב בין מהירות לעומס. גבוה יותר (4-5) ייתכן שיגרום ל-Zoom לחסום או יכבד על המחשב. תחום: 1-5.',
+    'opt.zoom.videoconc.name': 'הורדת סרטונים (MP4) במקביל',
+    'opt.zoom.videoconc.hint': 'כל סרטון (200MB–2GB) נבנה בזיכרון לפני השמירה, אז כל הורדה מקבילה תופסת עד ~2GB RAM. <strong>1</strong> — עד ~2GB, יציב בכל מחשב (ברירת מחדל). <strong>2</strong> — עד ~4-5GB בשיא, מומלץ רק עם 16GB RAM ומעלה. <strong>3</strong> — עד ~6-8GB בשיא, רק עם 32GB. ⚠️ ערך גבוה מדי עלול להקריס טאבים או את הדפדפן כשהזיכרון אוזל — אם הורדות מתחילות להיכשל, חזור ל-1.',
+    'opt.zoom.videoconc.v1': '1 — יציב',
+    'opt.zoom.videoconc.v2': '2 — מהיר',
+    'opt.zoom.videoconc.v3': '3 — מקסימום',
 
     'opt.rightclick.desc': 'התנהגות התפריט "הורד עם Moodle Hoarder"',
     'opt.rightclick.action.name': 'פעולה',
@@ -508,6 +513,11 @@ const MH_STRINGS = {
     'opt.zoom.format.vtt': 'VTT only',
     'opt.zoom.concurrency.name': 'Parallel recordings',
     'opt.zoom.concurrency.hint': 'How many transcripts to extract at once. 3 is a good balance of speed and load. Higher (4-5) may make Zoom throttle or strain your machine. Range: 1-5.',
+    'opt.zoom.videoconc.name': 'Parallel video (MP4) downloads',
+    'opt.zoom.videoconc.hint': 'Each video (200MB–2GB) is assembled in memory before saving, so every parallel download holds up to ~2GB of RAM. <strong>1</strong> — up to ~2GB, stable on any machine (default). <strong>2</strong> — up to ~4-5GB peak, recommended only with 16GB+ RAM. <strong>3</strong> — up to ~6-8GB peak, 32GB only. ⚠️ Too high a value can crash tabs or the browser when memory runs out — if downloads start failing, go back to 1.',
+    'opt.zoom.videoconc.v1': '1 — stable',
+    'opt.zoom.videoconc.v2': '2 — fast',
+    'opt.zoom.videoconc.v3': '3 — max',
 
     'opt.rightclick.desc': 'Behavior of the "Download with Moodle Hoarder" menu',
     'opt.rightclick.action.name': 'Action',
