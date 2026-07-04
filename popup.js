@@ -4071,6 +4071,10 @@ async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
     if (!onPage.length) continue;
 
     onProgress?.(`מעבר לעמוד ${p}...`);
+    // Pagination items only exist on the LIST view. If the previous page's
+    // last recording left us on a detail view, get back first — otherwise the
+    // page click silently fails and every recording on this page is dropped.
+    await ensureOnZoomList(tabId, listUrl);
     currentPage = await navigateToZoomPage(tabId, p, currentPage ?? totalPages);
     if (currentPage !== p) {
       // Couldn't get to the target page — mark all entries on it as such and skip.
@@ -4302,6 +4306,14 @@ async function navigateBackInZoom(tabId) {
           // Find the first clickable link in the breadcrumb (typically "Course Recordings")
           const btn = breadcrumb.querySelector('[role="button"], a[href]:not([href="#"])');
           if (btn) { btn.click(); return; }
+          // Zoom's current LTI detail page ("Course Recordings > Recording
+          // Details" at /lti/rich/home/recording/detail) renders the clickable
+          // first segment as a PLAIN span — no role, no href — so the query
+          // above finds nothing. Click that first segment directly; Zoom's
+          // own click handler routes back to the list. (Confirmed against a
+          // user's zoom-diagnostic DOM snapshot, 2026-07.)
+          const seg = breadcrumb.querySelector('.ant-breadcrumb-link') || breadcrumb.querySelector('span');
+          if (seg && seg.offsetParent !== null) { seg.click(); return; }
         }
         const sel = [
           '[aria-label*="back" i]',
@@ -4311,8 +4323,16 @@ async function navigateBackInZoom(tabId) {
           '[class*="breadcrumb"] [class*="link"]:first-child',
         ];
         for (const s of sel) {
-          const el = document.querySelector(s);
-          if (el && el.offsetParent !== null) { el.click(); return; }
+          for (const el of document.querySelectorAll(s)) {
+            // The detail page now plays the video INLINE, and its player has a
+            // "Playback Speed" control whose aria-label contains "back" — the
+            // old single-element query happily clicked it and stayed on the
+            // detail page forever. Never treat playback controls as a back
+            // button.
+            const aria = (el.getAttribute && el.getAttribute('aria-label')) || '';
+            if (/playback/i.test(aria)) continue;
+            if (el.offsetParent !== null) { el.click(); return; }
+          }
         }
         history.back();
       },
