@@ -4,6 +4,27 @@
 
 ---
 
+## v2.9.11 — זום: לחיצה מפורשת על טאב "Cloud Recordings" (הקפיצה ל-Upcoming Meetings)
+
+**הבעיה (מדיווח משתמש: "קופץ כל הזמן ל-Upcoming Meetings ולוקח רבע שעה"):**
+ה-URL של רשימת ההקלטות (`/lti/rich/home`) הוא ה-URL של כל מסך הבית של Zoom —
+Upcoming / Previous / Cloud Recordings חיים תחת אותו route, וברירת המחדל היא
+**Upcoming Meetings**. כשה-fallback ניווט "הביתה", ה-router של Zoom פתח את טאב
+ברירת המחדל, טבלת ההקלטות לא הופיעה, וכל הקלטה שרפה ~40 שניות של timeouts לפני
+שנכשלה — ומכאן רבע שעה ו"רק סרטון אחד ירד".
+
+- **`popup.js`** — helper חדש `clickCloudRecordingsTab`: מאתר את הטאב לפי הטקסט
+  הגלוי (EN+HE), לוחץ על האלמנט הפנימי ביותר (שם יושב ה-handler של React) וגם
+  על ה-ancestor הטאבי. משולב ב-`ensureOnZoomList` אחרי ה-breadcrumb ואחרי
+  ה-pushState.
+- **`popup.js` / `navigateBackInZoom`** — לחיצת ה-breadcrumb מכוונת כעת ל-`<a>`
+  הפנימי (גם בלי href) ולא לעטיפה — שם ה-handler האמיתי.
+- **`popup.js` / `resolveZoomPlayUrls`** — בחירת טאב מחדש מאפסת את הרשימה לעמוד
+  1; לפני לחיצה על שורה מוודאים שוב שאנחנו על העמוד הנכון ב-pagination — אחרת
+  היה נפתח ההקלטה הלא-נכונה תחת שם של אחרת.
+
+---
+
 ## v2.9.10 — זום: תור הווידאו שורד מוות של ה-service worker (רק סרטון ראשון ירד)
 
 **הבעיה:** אחרי שהחילוץ תוקן (v2.9.9, התמלולים יורדים כולם), בהורדת סרטונים עדיין

@@ -3981,19 +3981,60 @@ async function ensureOnZoomList(tabId, listUrl) {
   if (await waitForListPage(tabId, 1200)) return true;
   await navigateBackInZoom(tabId);
   if (await waitForListPage(tabId, 4000)) return true;
-  // Last resort. Zoom's current LTI page (applications.zoom.us/lti/rich)
-  // routes the SAME frame to /home/recording/detail, and there neither the
-  // breadcrumb click nor history.back() reliably restores the list — the tab
-  // stays stuck on one recording's detail view (confirmed by a user debug
-  // dump scanned at .../recording/detail with 0 tables). Since we remembered
-  // the list's URL before opening the recording, drive the frame straight
-  // back to it.
+  // Zoom's LTI home route (/lti/rich/home) hosts SEVERAL tabs — Upcoming
+  // Meetings / Previous Meetings / Cloud Recordings — under the SAME URL, and
+  // it opens on "Upcoming Meetings" by default. So even when we do get back
+  // "home" (breadcrumb, back or the pushState below), the recordings table is
+  // hidden behind the Cloud Recordings tab. Click that tab explicitly, like a
+  // user would. (Confirmed by a user seeing the page jump to Upcoming
+  // Meetings while the resolver timed out waiting for the recordings list.)
+  if (await clickCloudRecordingsTab(tabId)) {
+    if (await waitForListPage(tabId, 5000)) return true;
+  }
+  // Last resort: drive the frame back to the remembered list URL with an
+  // SPA-internal route change, then select the recordings tab again.
   if (listUrl) {
     await forceZoomFrameNavigate(tabId, listUrl);
+    await clickCloudRecordingsTab(tabId);
     await waitForZoomList(tabId);
     return waitForListPage(tabId, 6000);
   }
   return false;
+}
+
+// Click the "Cloud Recordings" tab on Zoom's LTI home view. Matches by exact
+// visible text (EN + HE) and clicks the innermost matching element so the
+// click lands on the node that actually carries the React handler.
+async function clickCloudRecordingsTab(tabId) {
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      func: () => {
+        const wanted = new Set(['cloud recordings', 'course recordings', 'הקלטות ענן', 'הקלטות']);
+        const matches = [];
+        for (const el of document.querySelectorAll('[role="tab"], .ant-tabs-tab, .ant-menu-item, li, button, a, span, div')) {
+          const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+          if (!t || t.length > 40 || !wanted.has(t)) continue;
+          if (el.offsetParent === null) continue;
+          matches.push(el);
+        }
+        if (!matches.length) return false;
+        // Innermost match = fewest descendants; that's the label node closest
+        // to wherever the click handler actually lives.
+        matches.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length);
+        const target = matches[0];
+        try { target.click(); } catch {}
+        // Also click the closest tab-ish ancestor — React sometimes binds the
+        // handler there rather than on the text node.
+        const tabAncestor = target.closest('[role="tab"], .ant-tabs-tab, .ant-menu-item, li');
+        if (tabAncestor && tabAncestor !== target) { try { tabAncestor.click(); } catch {} }
+        return true;
+      },
+    });
+    if (!results.some(r => r?.result === true)) return false;
+    await new Promise(r => setTimeout(r, 900));
+    return true;
+  } catch { return false; }
 }
 
 // Remember where the recordings LIST lives: returns the href of the frame that
@@ -4102,6 +4143,10 @@ async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
       // before — the recovery work only runs on failure.
       const attemptOpen = async () => {
         if (!(await ensureOnZoomList(tabId, listUrl))) return null;
+        // Re-selecting the Cloud Recordings tab resets the list to page 1 —
+        // re-assert THIS page before clicking row i, or we'd open (and
+        // download) the wrong recording under this row's name.
+        if (totalPages > 1 && (await navigateToZoomPage(tabId, p, null)) !== p) return null;
         if (!(await clickRecordingRow(tabId, i))) return null;
         const detail = await waitForDetailPage(tabId, 8000);
         let urls = detail.urls;
@@ -4313,7 +4358,13 @@ async function navigateBackInZoom(tabId) {
           // own click handler routes back to the list. (Confirmed against a
           // user's zoom-diagnostic DOM snapshot, 2026-07.)
           const seg = breadcrumb.querySelector('.ant-breadcrumb-link') || breadcrumb.querySelector('span');
-          if (seg && seg.offsetParent !== null) { seg.click(); return; }
+          if (seg && seg.offsetParent !== null) {
+            // React often binds the handler on an inner <a> (href-less, so
+            // the a[href] query above missed it) — click the innermost node.
+            const inner = seg.querySelector('a, [role="button"], span');
+            (inner || seg).click();
+            return;
+          }
         }
         const sel = [
           '[aria-label*="back" i]',
