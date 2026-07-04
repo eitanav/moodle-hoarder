@@ -322,6 +322,55 @@ let _mhDlBusy = false;
 let _mhDlBatch = null;
 let _mhCancelRequested = false;
 
+// ---- MV3 lifetime hardening for the video queue ---------------------------
+// The queue lives in this worker's memory, but a single video download takes
+// minutes. If Chrome kills the idle worker mid-download, the queue used to
+// vanish silently — first file lands, the rest never happen, no errors.
+// Three layers fix that: the offscreen doc pings us during the stream (each
+// ping is an event that resets the idle timer), this keepalive tickles an
+// extension API while the queue is busy, and the queue itself is persisted so
+// a fresh worker can resume where the dead one stopped.
+let _mhKeepaliveTimer = null;
+function _mhKeepaliveStart() {
+  if (_mhKeepaliveTimer) return;
+  _mhKeepaliveTimer = setInterval(() => { try { chrome.runtime.getPlatformInfo(() => {}); } catch {} }, 20000);
+}
+function _mhKeepaliveStop() {
+  if (_mhKeepaliveTimer) { clearInterval(_mhKeepaliveTimer); _mhKeepaliveTimer = null; }
+}
+
+async function _mhPersistQueue(currentJob) {
+  try {
+    const batch = _mhDlBatch ? {
+      id: _mhDlBatch.id, startedAt: _mhDlBatch.startedAt, total: _mhDlBatch.total,
+      completed: _mhDlBatch.completed, failed: _mhDlBatch.failed, bytes: _mhDlBatch.bytes,
+      courseName: _mhDlBatch.courseName || '', sourceUrl: _mhDlBatch.sourceUrl || '',
+    } : null;
+    await chrome.storage.local.set({
+      mhDlPending: {
+        at: Date.now(),
+        queue: [...(currentJob ? [currentJob] : []), ..._mhDlQueue],
+        batch,
+      },
+    });
+  } catch {}
+}
+async function _mhClearPersistedQueue() { try { await chrome.storage.local.remove('mhDlPending'); } catch {} }
+
+async function _mhResumePersistedQueue(reason) {
+  let stored;
+  try { stored = (await chrome.storage.local.get('mhDlPending')).mhDlPending; } catch { return; }
+  if (!stored || !Array.isArray(stored.queue) || !stored.queue.length) return;
+  if (_mhDlBusy || _mhDlQueue.length) return;
+  if (stored.at && Date.now() - stored.at > 3 * 3600 * 1000) { await _mhClearPersistedQueue(); return; }
+  console.log('[MH] resuming persisted video queue (' + stored.queue.length + ' jobs) —', reason);
+  if (stored.batch) {
+    _mhDlBatch = { files: [], errors: [], state: 'queued', ...stored.batch };
+  }
+  _mhDlQueue.push(...stored.queue);
+  _mhProcessQueue();
+}
+
 function _mhEnsureBatch(totalHint = 0, meta = {}) {
   if (!_mhDlBatch || (!_mhDlBusy && _mhDlQueue.length === 0 && _mhDlBatch.state === 'complete')) {
     _mhDlBatch = {
@@ -574,10 +623,14 @@ async function _mhProcessQueue() {
   if (_mhDlBusy) return;
   _mhDlBusy = true;
   _mhCancelRequested = false;
+  _mhKeepaliveStart();
   try {
     while (_mhDlQueue.length && !_mhCancelRequested) {
       const job = _mhDlQueue.shift();
       const batch = _mhEnsureBatch();
+      // Snapshot BEFORE the job runs (current job included) — if the worker
+      // dies mid-download, the resumed worker redoes this job, not skips it.
+      await _mhPersistQueue(job);
       const currentIndex = batch.completed + batch.failed + 1;
       await _mhSetStatus({
         kind: 'zoom-videos', state: 'running', batchId: batch.id,
@@ -608,7 +661,9 @@ async function _mhProcessQueue() {
         });
         _mhNotify(`❌ נכשל: ${job.filename} — ${res.error}`, 'Moodle Hoarder — וידאו');
       }
+      await _mhPersistQueue(null);
     }
+    await _mhClearPersistedQueue();
     if (_mhDlBatch) {
       if (_mhCancelRequested) {
         _mhDlBatch.state = 'cancelled';
@@ -636,17 +691,29 @@ async function _mhProcessQueue() {
       }
     }
     _mhCancelRequested = false;
-  } finally { _mhDlBusy = false; }
+  } finally {
+    _mhDlBusy = false;
+    _mhKeepaliveStop();
+  }
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === 'mh-offscreen-progress') {
+    // Streaming progress ping from the offscreen doc. Receiving it is the
+    // point — each ping resets the MV3 idle timer so the worker survives
+    // multi-minute GB downloads. (And if the worker DID die, this ping woke a
+    // fresh one, whose boot-time resume picks the persisted queue back up.)
+    return;
+  }
   if (msg?.type === 'mh-cancel-downloads') {
     _mhCancelRequested = true;
     _mhDlQueue.length = 0;
+    _mhClearPersistedQueue();
     sendResponse?.({ ok: true });
     return true;
   }
   if (msg?.type === 'mh-dl-status-query') {
+    _mhResumePersistedQueue('popup-status-query');
     sendResponse?.({ busy: _mhDlBusy, queueLength: _mhDlQueue.length });
     return true;
   }
@@ -676,6 +743,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   sendResponse?.({ ok: true, queued: _mhDlQueue.length, total: _mhDlBatch?.total || 1 });
   return true;
 });
+
+// If a previous worker instance was killed mid-queue (MV3 idle timeout),
+// pick the persisted video queue back up as soon as this instance boots —
+// the offscreen progress pings and any extension event will wake us.
+_mhResumePersistedQueue('sw-boot');
 
 
 // ========== Zoom transcript extraction (background service worker) ==========
