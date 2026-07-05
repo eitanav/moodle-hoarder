@@ -824,6 +824,13 @@ _mhResumePersistedQueue('sw-boot');
 let _mhTrBusy = false;
 let _mhTrCancelRequested = false;
 let _mhTrBatch = null;
+// Streaming extraction state (v2.10.1): the popup resolves recordings one by
+// one and streams each to us the moment its URL is ready, so extraction tabs
+// start opening during the scan instead of after it.
+let _mhTrQueue = [];          // [{ rec, index }] waiting to be extracted
+let _mhTrResults = [];        // results by add-order index
+let _mhTrProducerDone = false; // popup signalled no more recordings coming
+let _mhTrOpts = null;          // { concurrency, format, sourceUrl, courseName, saveAs, startedAt }
 
 async function _mhSetTrStatus(obj) {
   try { await chrome.storage.local.set({ mhTrStatus: { at: Date.now(), ...obj } }); } catch {}
@@ -1106,93 +1113,159 @@ function _mhTrFailureKey(res) {
   return 'other';
 }
 
-async function _mhStartTranscriptJob(msg) {
+// ---- Streaming transcript extraction ----
+// Producer (popup): _mhTrBegin → _mhTrAdd (per resolved recording) → _mhTrFinish.
+// Consumers: `concurrency` workers pull from _mhTrQueue and extract; they wait
+// (not exit) while the queue is empty and the producer isn't done yet — which
+// is what lets extraction start on recording #1 while the popup is still
+// resolving #2..#N. Finalisation (zip + download) is identical to before.
+function _mhTrBegin(msg) {
   if (_mhTrBusy) return { ok: false, error: 'transcript job already running' };
-  const recordings = (msg.recordings || []).filter(r => r && r.url);
-  if (!recordings.length) return { ok: false, error: 'no recordings with URLs' };
   _mhTrBusy = true;
   _mhTrCancelRequested = false;
-  const startedAt = Date.now();
-  const concurrency = Math.max(1, Math.min(+(msg.concurrency || 3), recordings.length));
-  const fmt = msg.format || 'txt';
-  _mhTrBatch = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, total: recordings.length, completed: 0, failed: 0, success: 0, startedAt, recordings, sourceUrl: msg.sourceUrl || '', courseName: msg.courseName || '', failureReasons: {} };
-  _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'starting', batchId: _mhTrBatch.id, total: recordings.length, completed: 0, failed: 0, success: 0, remaining: recordings.length, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl, failureReasons: {} });
+  _mhTrProducerDone = false;
+  _mhTrQueue = [];
+  _mhTrResults = [];
+  const concurrency = Math.max(1, Math.min(+(msg.concurrency || 3), 3));
+  _mhTrOpts = {
+    concurrency,
+    format: msg.format || 'txt',
+    sourceUrl: msg.sourceUrl || '',
+    courseName: msg.courseName || '',
+    saveAs: !!msg.saveAs,
+    startedAt: Date.now(),
+  };
+  const expected = Math.max(0, +msg.expectedTotal || 0);
+  _mhTrBatch = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, total: 0, completed: 0, failed: 0, success: 0, startedAt: _mhTrOpts.startedAt, recordings: [], sourceUrl: _mhTrOpts.sourceUrl, courseName: _mhTrOpts.courseName, failureReasons: {} };
+  _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'starting', batchId: _mhTrBatch.id, total: expected, completed: 0, failed: 0, success: 0, remaining: expected, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl, failureReasons: {} });
+  // Spawn the worker pool; finalise when they all drain.
+  Promise.all(Array.from({ length: concurrency }, (_, i) => _mhTrWorker(i + 1))).then(_mhTrFinalize);
+  return { ok: true, started: true };
+}
 
-  (async () => {
-    const results = new Array(recordings.length);
-    let nextIdx = 0;
-    async function worker(workerId) {
-      while (!_mhTrCancelRequested) {
-        const i = nextIdx++;
-        if (i >= recordings.length) return;
-        const rec = recordings[i];
-        await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'running', batchId: _mhTrBatch.id, currentIndex: i + 1, total: recordings.length, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: recordings.length - _mhTrBatch.completed - _mhTrBatch.failed, filename: rec.topic || rec.url, concurrency, workerId, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
-        let res;
-        try { res = await _mhTrExtractWithRetry(rec); }
-        catch (e) { res = { recording: rec, error: String(e), attempts: [] }; }
-        results[i] = res;
-        if (res.vtt) {
-          _mhTrBatch.success++;
-        } else {
-          _mhTrBatch.failed++;
-          const key = _mhTrFailureKey(res);
-          _mhTrBatch.failureReasons[key] = (_mhTrBatch.failureReasons[key] || 0) + 1;
-        }
-        _mhTrBatch.completed++;
-        await _mhSetTrStatus({ kind: 'zoom-transcripts', state: res.vtt ? 'item-done' : 'item-error', batchId: _mhTrBatch.id, currentIndex: i + 1, total: recordings.length, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: recordings.length - _mhTrBatch.completed, filename: rec.topic || rec.url, error: res.error || '', skipReason: res.skipReason || '', failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
+function _mhTrAdd(msg) {
+  if (!_mhTrBusy) return { ok: false, error: 'no active transcript job' };
+  const rec = msg.recording;
+  if (!rec || !rec.url) return { ok: false, error: 'no url' };
+  const index = _mhTrBatch.total;
+  _mhTrBatch.total++;
+  _mhTrBatch.recordings[index] = rec;
+  _mhTrResults[index] = undefined;
+  _mhTrQueue.push({ rec, index });
+  _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'running', batchId: _mhTrBatch.id, total: _mhTrBatch.total, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: _mhTrBatch.total - _mhTrBatch.completed, concurrency: _mhTrOpts.concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl, failureReasons: { ..._mhTrBatch.failureReasons } });
+  return { ok: true };
+}
+
+function _mhTrFinish(msg) {
+  if (!_mhTrBusy) return { ok: false, error: 'no active transcript job' };
+  if (msg.courseName) { _mhTrBatch.courseName = msg.courseName; _mhTrOpts.courseName = msg.courseName; }
+  if (Array.isArray(msg.recordings) && msg.recordings.length) _mhTrOpts.orderedRecordings = msg.recordings;
+  _mhTrProducerDone = true;
+  return { ok: true };
+}
+
+async function _mhTrWorker(workerId) {
+  const concurrency = _mhTrOpts.concurrency;
+  while (!_mhTrCancelRequested) {
+    if (!_mhTrQueue.length) {
+      if (_mhTrProducerDone) return;
+      // Idle wait for the producer to resolve the next recording. The popup's
+      // incoming add-messages are runtime events that keep this worker alive.
+      await new Promise(r => setTimeout(r, 250));
+      continue;
+    }
+    const { rec, index } = _mhTrQueue.shift();
+    await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'running', batchId: _mhTrBatch.id, currentIndex: index + 1, total: _mhTrBatch.total, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: _mhTrBatch.total - _mhTrBatch.completed, filename: rec.topic || rec.url, concurrency, workerId, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
+    let res;
+    try { res = await _mhTrExtractWithRetry(rec); }
+    catch (e) { res = { recording: rec, error: String(e), attempts: [] }; }
+    _mhTrResults[index] = res;
+    if (res.vtt) {
+      _mhTrBatch.success++;
+    } else {
+      _mhTrBatch.failed++;
+      const key = _mhTrFailureKey(res);
+      _mhTrBatch.failureReasons[key] = (_mhTrBatch.failureReasons[key] || 0) + 1;
+    }
+    _mhTrBatch.completed++;
+    await _mhSetTrStatus({ kind: 'zoom-transcripts', state: res.vtt ? 'item-done' : 'item-error', batchId: _mhTrBatch.id, currentIndex: index + 1, total: _mhTrBatch.total, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: _mhTrBatch.total - _mhTrBatch.completed, filename: rec.topic || rec.url, error: res.error || '', skipReason: res.skipReason || '', failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
+  }
+}
+
+async function _mhTrFinalize() {
+  const opts = _mhTrOpts || {};
+  const concurrency = opts.concurrency || 1;
+  const fmt = opts.format || 'txt';
+  const results = _mhTrResults.filter(Boolean);
+  const recordings = results.map(t => t.recording);
+  try {
+    if (_mhTrCancelRequested) {
+      await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'cancelled', batchId: _mhTrBatch.id, total: _mhTrBatch.total, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: 0, failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
+      return;
+    }
+    if (!results.length) {
+      await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'complete', batchId: _mhTrBatch.id, status: 'failed', total: 0, completed: 0, failed: 0, success: 0, remaining: 0, failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
+      return;
+    }
+    const files = [];
+    files.push({ path: 'הקלטות.txt', text: '﻿' + _mhTrRecordingsText({ recordings, sourceUrl: opts.sourceUrl || '' }), type: 'text/plain;charset=utf-8' });
+    const summary = [];
+    summary.push('Moodle Hoarder — Zoom Transcripts');
+    summary.push('===================================');
+    summary.push(`Captured at: ${new Date().toISOString()}`);
+    summary.push(`Total recordings: ${recordings.length}`);
+    summary.push(`With transcript: ${results.filter(t => t?.vtt).length}`);
+    summary.push(`Failed: ${results.filter(t => !t?.vtt).length}`);
+    summary.push(`Concurrency: ${concurrency}`);
+    summary.push(`Format: ${fmt}`);
+    summary.push('');
+    for (const tres of results) {
+      const baseName = _mhTrTranscriptFileStem(tres.recording || {});
+      if (tres.vtt) {
+        if (fmt !== 'txt') files.push({ path: `${baseName}.vtt`, text: tres.vtt, type: 'text/vtt;charset=utf-8' });
+        if (fmt !== 'vtt') files.push({ path: `${baseName}.txt`, text: '﻿' + tres.txt, type: 'text/plain;charset=utf-8' });
+        summary.push(`✓ ${baseName}  (VTT ${tres.vtt.length}B, TXT ${tres.txt.length}B)`);
+      } else {
+        summary.push(`✗ ${baseName}  — ${tres.error || 'unknown'}`);
       }
     }
-    let zipName = '';
-    let zipSize = 0;
-    try {
-      await Promise.all(Array.from({ length: concurrency }, (_, i) => worker(i + 1)));
-      const files = [];
-      files.push({ path: 'הקלטות.txt', text: '﻿' + _mhTrRecordingsText({ recordings, sourceUrl: msg.sourceUrl || '' }), type: 'text/plain;charset=utf-8' });
-      const summary = [];
-      summary.push('Moodle Hoarder — Zoom Transcripts');
-      summary.push('===================================');
-      summary.push(`Captured at: ${new Date().toISOString()}`);
-      summary.push(`Total recordings: ${recordings.length}`);
-      summary.push(`With transcript: ${results.filter(t => t?.vtt).length}`);
-      summary.push(`Failed: ${results.filter(t => !t?.vtt).length}`);
-      summary.push(`Concurrency: ${concurrency}`);
-      summary.push(`Format: ${fmt}`);
-      summary.push('');
-      for (const tres of results) {
-        const baseName = _mhTrTranscriptFileStem(tres.recording || {});
-        if (tres.vtt) {
-          if (fmt !== 'txt') files.push({ path: `${baseName}.vtt`, text: tres.vtt, type: 'text/vtt;charset=utf-8' });
-          if (fmt !== 'vtt') files.push({ path: `${baseName}.txt`, text: '﻿' + tres.txt, type: 'text/plain;charset=utf-8' });
-          summary.push(`✓ ${baseName}  (VTT ${tres.vtt.length}B, TXT ${tres.txt.length}B)`);
-        } else {
-          summary.push(`✗ ${baseName}  — ${tres.error || 'unknown'}`);
-        }
-      }
-      const okT = results.filter(t => t?.vtt).length;
-      const transcriptDebug = { schema: 'moodle-hoarder.zoom-transcripts-debug.v1', capturedAt: new Date().toISOString(), sourceUrl: msg.sourceUrl || '', transcriptCount: recordings.length, successCount: okT, failedCount: recordings.length - okT, concurrency, format: fmt, results: results.map(t => ({ recording: t.recording, ok: !!t.vtt, vttUrl: t.vttUrl || '', vttBytes: t.vtt ? t.vtt.length : 0, txtBytes: t.txt ? t.txt.length : 0, error: t.error || '', skipReason: t.skipReason || '', attempts: t.attempts || [], debug: t.debug || null })) };
-      files.push({ path: '_status.txt', text: '﻿' + summary.join('\r\n'), type: 'text/plain;charset=utf-8' });
-      files.push({ path: '_debug.json', text: JSON.stringify(transcriptDebug, null, 2), type: 'application/json;charset=utf-8' });
-      const zipResp = await _mhOffscreenBuildZip(files);
-      if (!zipResp?.ok) throw new Error('offscreen zip failed: ' + (zipResp?.error || 'unknown'));
-      zipSize = zipResp.size || 0;
-      const url = zipResp.blobUrl;
-      const date = new Date().toISOString().slice(0, 10);
-      zipName = _mhTrZipFilename(recordings, date);
-      await chrome.downloads.download({ url, filename: zipName, saveAs: !!msg.saveAs });
-      setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'mh-offscreen-revoke', blobUrl: url }); } catch {} }, 60_000);
-      const status = okT === recordings.length ? 'success' : (okT ? 'partial' : 'failed');
-      await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'complete', batchId: _mhTrBatch.id, status, total: recordings.length, completed: recordings.length, failed: recordings.length - okT, success: okT, remaining: 0, filename: zipName, bytes: zipSize, failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
-      await _mhAppendHistory({ type: 'zoom-links', title: _mhTrHistoryTitle(recordings), sourceUrl: msg.sourceUrl || '', startedAt, finishedAt: Date.now(), status, itemCount: recordings.length, successCount: okT, failedCount: recordings.length - okT, bytes: zipSize, filename: zipName });
-      _mhNotify(`Zoom תמלילים: חולצו ${okT}/${recordings.length}. ${zipName}`, 'Moodle Hoarder — Zoom');
-    } catch (e) {
-      await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'error', batchId: _mhTrBatch.id, error: String(e), total: recordings.length, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: Math.max(0, recordings.length - _mhTrBatch.completed), failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
-      _mhNotify('שגיאה בחילוץ תמלילים: ' + String(e), 'Moodle Hoarder — Zoom');
-    } finally {
-      _mhTrBusy = false;
-      _mhTrCancelRequested = false;
-    }
-  })();
-  return { ok: true, started: true, total: recordings.length, concurrency };
+    const okT = results.filter(t => t?.vtt).length;
+    const transcriptDebug = { schema: 'moodle-hoarder.zoom-transcripts-debug.v1', capturedAt: new Date().toISOString(), sourceUrl: opts.sourceUrl || '', transcriptCount: recordings.length, successCount: okT, failedCount: recordings.length - okT, concurrency, format: fmt, results: results.map(t => ({ recording: t.recording, ok: !!t.vtt, vttUrl: t.vttUrl || '', vttBytes: t.vtt ? t.vtt.length : 0, txtBytes: t.txt ? t.txt.length : 0, error: t.error || '', skipReason: t.skipReason || '', attempts: t.attempts || [], debug: t.debug || null })) };
+    files.push({ path: '_status.txt', text: '﻿' + summary.join('\r\n'), type: 'text/plain;charset=utf-8' });
+    files.push({ path: '_debug.json', text: JSON.stringify(transcriptDebug, null, 2), type: 'application/json;charset=utf-8' });
+    const zipResp = await _mhOffscreenBuildZip(files);
+    if (!zipResp?.ok) throw new Error('offscreen zip failed: ' + (zipResp?.error || 'unknown'));
+    const zipSize = zipResp.size || 0;
+    const url = zipResp.blobUrl;
+    const date = new Date().toISOString().slice(0, 10);
+    const zipName = _mhTrZipFilename(recordings, date);
+    await chrome.downloads.download({ url, filename: zipName, saveAs: !!opts.saveAs });
+    setTimeout(() => { try { chrome.runtime.sendMessage({ type: 'mh-offscreen-revoke', blobUrl: url }); } catch {} }, 60_000);
+    const status = okT === recordings.length ? 'success' : (okT ? 'partial' : 'failed');
+    await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'complete', batchId: _mhTrBatch.id, status, total: recordings.length, completed: recordings.length, failed: recordings.length - okT, success: okT, remaining: 0, filename: zipName, bytes: zipSize, failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
+    await _mhAppendHistory({ type: 'zoom-links', title: _mhTrHistoryTitle(recordings), sourceUrl: opts.sourceUrl || '', startedAt: opts.startedAt, finishedAt: Date.now(), status, itemCount: recordings.length, successCount: okT, failedCount: recordings.length - okT, bytes: zipSize, filename: zipName });
+    _mhNotify(`Zoom תמלילים: חולצו ${okT}/${recordings.length}. ${zipName}`, 'Moodle Hoarder — Zoom');
+  } catch (e) {
+    await _mhSetTrStatus({ kind: 'zoom-transcripts', state: 'error', batchId: _mhTrBatch.id, error: String(e), total: _mhTrBatch.total, completed: _mhTrBatch.completed, failed: _mhTrBatch.failed, success: _mhTrBatch.success, remaining: Math.max(0, _mhTrBatch.total - _mhTrBatch.completed), failureReasons: { ..._mhTrBatch.failureReasons }, concurrency, courseName: _mhTrBatch.courseName, sourceUrl: _mhTrBatch.sourceUrl });
+    _mhNotify('שגיאה בחילוץ תמלילים: ' + String(e), 'Moodle Hoarder — Zoom');
+  } finally {
+    _mhTrBusy = false;
+    _mhTrCancelRequested = false;
+    _mhTrProducerDone = false;
+    _mhTrQueue = [];
+  }
+}
+
+// Backwards-compatible one-shot entry: begin → add all → finish. Used as the
+// popup's fallback when streaming can't start.
+async function _mhStartTranscriptJob(msg) {
+  const recordings = (msg.recordings || []).filter(r => r && r.url);
+  if (!recordings.length) return { ok: false, error: 'no recordings with URLs' };
+  const begin = _mhTrBegin({ ...msg, expectedTotal: recordings.length });
+  if (!begin.ok) return begin;
+  for (const rec of recordings) _mhTrAdd({ recording: rec });
+  _mhTrFinish({ recordings, courseName: msg.courseName });
+  return { ok: true, started: true, total: recordings.length, concurrency: _mhTrOpts.concurrency };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -1209,6 +1282,29 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     _mhStartTranscriptJob(msg).then(sendResponse).catch(e => sendResponse?.({ ok: false, error: String(e) }));
     return true;
   }
+  if (msg?.type === 'mh-extract-transcripts-begin') {
+    try { sendResponse?.(_mhTrBegin(msg)); } catch (e) { sendResponse?.({ ok: false, error: String(e) }); }
+    return true;
+  }
+  if (msg?.type === 'mh-extract-transcripts-add') {
+    try { sendResponse?.(_mhTrAdd(msg)); } catch (e) { sendResponse?.({ ok: false, error: String(e) }); }
+    return true;
+  }
+  if (msg?.type === 'mh-extract-transcripts-finish') {
+    try { sendResponse?.(_mhTrFinish(msg)); } catch (e) { sendResponse?.({ ok: false, error: String(e) }); }
+    return true;
+  }
+});
+
+// Liveness port for the streaming transcript producer (the popup). While the
+// popup is resolving + streaming recordings it holds this port open. If it
+// closes BEFORE sending 'finish' (user closed the popup mid-scan), we finalise
+// with whatever already arrived instead of leaving the job hung as busy.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'mh-tr-producer') return;
+  port.onDisconnect.addListener(() => {
+    if (_mhTrBusy && !_mhTrProducerDone) _mhTrFinish({});
+  });
 });
 
 function resolveMoodleUrl(url) {

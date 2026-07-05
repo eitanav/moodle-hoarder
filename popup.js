@@ -1318,16 +1318,32 @@ function zoomGetSelected() {
 // Resolves share URLs for the selected recordings (the slow JWT step).
 // Caches on each recording so clicking a second button doesn't re-resolve.
 // Returns { withUrls, ok, debugHtml }.
-async function zoomEnsureResolved(selected) {
+async function zoomEnsureResolved(selected, onResolved) {
   const alreadyAll = selected.every(r => r.shareUrls?.length || r._resolveAttempted);
   let debugHtml = null;
   if (!alreadyAll) {
     setStatus(t('status.zoom.start', { n: selected.length }));
-    debugHtml = await resolveZoomPlayUrls(zoomScanned.tabId, selected, (s) => setStatus(s));
+    debugHtml = await resolveZoomPlayUrls(zoomScanned.tabId, selected, (s) => setStatus(s), onResolved);
     for (const r of selected) r._resolveAttempted = true;
+  } else if (onResolved) {
+    // Everything was already resolved on a previous click — feed the cached
+    // URLs to the pipeline immediately so the fast path pipelines too.
+    for (const r of selected) if (r.shareUrls?.length) { try { await onResolved(r); } catch {} }
   }
   const withUrls = selected.filter(r => r.shareUrls?.length);
   return { withUrls, ok: withUrls.length, debugHtml };
+}
+
+// Small promise wrapper around chrome.runtime.sendMessage.
+function mhSendMessage(msg) {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage(msg, (r) => {
+        if (chrome.runtime.lastError) resolve({ ok: false, error: chrome.runtime.lastError.message });
+        else resolve(r || { ok: true });
+      });
+    } catch (e) { resolve({ ok: false, error: String(e) }); }
+  });
 }
 
 // 📄 Button: links + transcripts only (the fast path). Produces the ZIP.
@@ -1338,8 +1354,49 @@ $('downloadZoomLinks').addEventListener('click', async () => {
   $('downloadZoomLinks').disabled = true;
   $('downloadZoomVideos').disabled = true;
   $('backZoom').disabled = true;
+  let trPort = null;             // liveness port: closing it before 'finish' finalises partial (declared here so `finally` can see it)
   try {
-    const { withUrls, ok, debugHtml } = await zoomEnsureResolved(selected);
+    // Decide up front whether we'll extract transcripts, so resolution can
+    // PIPELINE into the extractor: each recording is streamed to the background
+    // the moment its URL is resolved, and the background starts opening its
+    // transcript tab immediately — overlapping the (serial, single-tab) resolve
+    // with the (parallel, background) extraction instead of waiting for the
+    // whole list. Falls back to the classic one-shot send if streaming can't
+    // start (e.g. a transcript job is already running).
+    const wantTr = (CACHED_SETTINGS?.extractTranscripts !== false);
+    const requestedConcurrency = Math.max(1, +(CACHED_SETTINGS?.transcriptConcurrency || 3));
+    const concurrency = Math.max(1, Math.min(requestedConcurrency, 3));
+    const fmt = CACHED_SETTINGS?.transcriptFormats || 'txt';
+    let streamStarted = false;   // begin was sent
+    let streamOk = false;        // begin succeeded → adds go to the stream
+
+    const onResolved = wantTr ? async (rec) => {
+      const url = rec.shareUrls?.[0];
+      if (!url) return;
+      if (!streamStarted) {
+        streamStarted = true;
+        const resp = await mhSendMessage({
+          type: 'mh-extract-transcripts-begin',
+          sourceUrl: zoomScanned.data?.pageUrl || '',
+          concurrency, format: fmt, saveAs: !!CACHED_SETTINGS?.saveAs,
+          expectedTotal: selected.length,
+        });
+        streamOk = !!resp?.ok;
+        if (streamOk) {
+          try { trPort = chrome.runtime.connect({ name: 'mh-tr-producer' }); } catch {}
+          setStatus(`📝 חילוץ התמלילים התחיל ברקע תוך כדי הסריקה (${concurrency} במקביל). אפשר לסגור את הפופאפ.`);
+          notify('Moodle Hoarder', 'Zoom: חילוץ תמלילים התחיל ברקע');
+        }
+      }
+      if (streamOk) {
+        await mhSendMessage({
+          type: 'mh-extract-transcripts-add',
+          recording: { url, topic: rec.topic, date: rec.date, meetingId: rec.meetingId },
+        });
+      }
+    } : null;
+
+    const { withUrls, ok, debugHtml } = await zoomEnsureResolved(selected, onResolved);
     const outData = { ...zoomScanned.data, recordings: selected };
 
     if (ok === 0 && debugHtml) {
@@ -1358,27 +1415,29 @@ $('downloadZoomLinks').addEventListener('click', async () => {
       setStatus(t('status.zoom.results', { ok, total: selected.length }));
     }
 
-    const wantTranscripts = (CACHED_SETTINGS?.extractTranscripts !== false) && withUrls.length > 0;
+    const wantTranscripts = wantTr && withUrls.length > 0;
     const debugChk = document.getElementById('zoomDebugNetwork');
 
-    if (wantTranscripts) {
-      const requestedConcurrency = Math.max(1, +(CACHED_SETTINGS?.transcriptConcurrency || 3));
-      const concurrency = Math.max(1, Math.min(requestedConcurrency, 3));
-      const fmt = CACHED_SETTINGS?.transcriptFormats || 'txt';
+    if (wantTranscripts && streamOk) {
+      // Streaming path: tell the extractor no more recordings are coming, so it
+      // can finalise (zip + download) once the queue drains.
+      await mhSendMessage({
+        type: 'mh-extract-transcripts-finish',
+        recordings: withUrls.map(r => ({ url: r.shareUrls[0], topic: r.topic, date: r.date, meetingId: r.meetingId })),
+        courseName: zoomHistoryTitle(withUrls),
+      });
+      try { trPort?.disconnect(); } catch {}
+      trPort = null;
+      setStatus(`📝 חילוץ התמלילים רץ ברקע: ${withUrls.length} הקלטות (התחיל כבר תוך כדי הסריקה). אפשר לסגור את הפופאפ; בסוף תופיע התראה ויירד ZIP.`);
+    } else if (wantTranscripts) {
+      // Fallback: streaming couldn't start — send the whole list one-shot.
       setStatus(`📝 מוסר ${withUrls.length} תמלילים ל-background (${concurrency} במקביל). אפשר לסגור את הפופאפ אחרי שההודעה הזו מופיעה.`);
-      const resp = await new Promise((resolve) => {
-        chrome.runtime.sendMessage({
-          type: 'mh-extract-transcripts',
-          recordings: withUrls.map(r => ({ url: r.shareUrls[0], topic: r.topic, date: r.date, meetingId: r.meetingId })),
-          sourceUrl: zoomScanned.data?.pageUrl || '',
-          courseName: zoomHistoryTitle(withUrls),
-          concurrency,
-          format: fmt,
-          saveAs: !!CACHED_SETTINGS?.saveAs,
-        }, (r) => {
-          if (chrome.runtime.lastError) resolve({ ok: false, error: chrome.runtime.lastError.message });
-          else resolve(r);
-        });
+      const resp = await mhSendMessage({
+        type: 'mh-extract-transcripts',
+        recordings: withUrls.map(r => ({ url: r.shareUrls[0], topic: r.topic, date: r.date, meetingId: r.meetingId })),
+        sourceUrl: zoomScanned.data?.pageUrl || '',
+        courseName: zoomHistoryTitle(withUrls),
+        concurrency, format: fmt, saveAs: !!CACHED_SETTINGS?.saveAs,
       });
       if (!resp?.ok) throw new Error(resp?.error || 'background transcript job failed to start');
       setStatus(`📝 חילוץ התמלילים רץ ברקע: 0/${withUrls.length}. אפשר לסגור את הפופאפ; בסוף תופיע התראה ויירד ZIP.`);
@@ -1412,6 +1471,10 @@ $('downloadZoomLinks').addEventListener('click', async () => {
       }
     }
   } finally {
+    // Safety: if we bailed after 'begin' but before 'finish' (e.g. resolve
+    // threw), dropping the port tells the background to finalise the partial
+    // job instead of hanging as busy. A no-op once 'finish' already ran.
+    try { trPort?.disconnect(); } catch {}
     $('downloadZoomLinks').disabled = false;
     $('downloadZoomVideos').disabled = false;
     $('backZoom').disabled = false;
@@ -4092,7 +4155,7 @@ async function forceZoomFrameNavigate(tabId, url) {
   await new Promise(r => setTimeout(r, 1200));
 }
 
-async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
+async function resolveZoomPlayUrls(tabId, recordings, onProgress, onResolved) {
   for (const rec of recordings) {
     rec.shareUrls = [];
     rec.detailUrl = '';
@@ -4174,6 +4237,12 @@ async function resolveZoomPlayUrls(tabId, recordings, onProgress) {
       if (fresh.length) {
         rec.shareUrls = fresh;
         for (const u of fresh) seenShare.add(u);
+        // Pipeline: hand this recording to the background extractor NOW, so its
+        // transcript tab starts opening while we keep resolving the rest — the
+        // extraction (parallel background tabs) overlaps the serial resolve
+        // instead of waiting for the whole list. Best-effort; never blocks the
+        // loop on extraction.
+        try { await onResolved?.(rec); } catch {}
       } else if (attempt.urls.length) {
         rec.error = 'stale capture: got the same share URL as a previous recording (Zoom stayed on the old detail view)';
       } else {
