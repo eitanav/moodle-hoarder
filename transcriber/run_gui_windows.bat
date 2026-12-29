@@ -2,21 +2,23 @@
 setlocal
 cd /d "%~dp0"
 
-if not exist .venv\Scripts\activate.bat (
+if not exist .venv\Scripts\python.exe (
   echo [Moodle Hoarder Transcriber] Creating local Python environment...
   call setup_windows.bat
   if errorlevel 1 goto :err
 )
 
-call .venv\Scripts\activate.bat
+rem Call the environment's own python.exe. activate.bat remembers the folder it was
+rem created in, so after moving the folder "python" would be a different Python.
+set "MH_PY=.venv\Scripts\python.exe"
 
-python -c "import faster_whisper, imageio_ffmpeg, huggingface_hub, tqdm; from mh_transcriber.engine import _prime_pyav_audio_namespace; _prime_pyav_audio_namespace()" >nul 2>nul
+%MH_PY% -c "import faster_whisper, imageio_ffmpeg, huggingface_hub, tqdm; from mh_transcriber.engine import _prime_pyav_audio_namespace; _prime_pyav_audio_namespace()" >nul 2>nul
 if errorlevel 1 (
   echo [Moodle Hoarder Transcriber] Installing/repairing Python dependencies...
   rem Refresh packaging tools first so a corrupted distutils-precedence.pth /
   rem _distutils_hack does not keep crashing python at startup.
-  python -m pip install --upgrade pip setuptools wheel
-  python -m pip install --upgrade --force-reinstall -r requirements.txt
+  %MH_PY% -m pip install --upgrade pip setuptools wheel
+  %MH_PY% -m pip install --upgrade --force-reinstall -r requirements.txt
   if errorlevel 1 (
     rem --force-reinstall uninstalls each package before reinstalling it, but
     rem that uninstall fails outright ("no RECORD file was found") if a package
@@ -24,17 +26,17 @@ if errorlevel 1 (
     rem account for. --ignore-installed skips the uninstall step entirely and
     rem just overwrites the files, which recovers from that case.
     echo [Moodle Hoarder Transcriber] force-reinstall failed - retrying with --ignore-installed...
-    python -m pip install --upgrade --ignore-installed -r requirements.txt
+    %MH_PY% -m pip install --upgrade --ignore-installed -r requirements.txt
     if errorlevel 1 goto :err
   )
   echo [Moodle Hoarder Transcriber] Verifying audio decoder...
   rem Run the probe visibly this time so a genuine PyAV failure shows its
   rem real traceback instead of silently launching a broken GUI.
-  python -c "from mh_transcriber.engine import _prime_pyav_audio_namespace; _prime_pyav_audio_namespace()"
+  %MH_PY% -c "from mh_transcriber.engine import _prime_pyav_audio_namespace; _prime_pyav_audio_namespace()"
   if errorlevel 1 goto :err
 )
 
-python run_gui.py
+%MH_PY% run_gui.py
 if errorlevel 1 goto :err
 exit /b 0
 

@@ -1,413 +1,152 @@
-// Options page logic. Binds form controls to chrome.storage via settings.js.
+// Options page. The sections are described as data below and drawn from it, so
+// a new setting is one line here plus its text in i18n.js.
+'use strict';
+const { h, icon, formatSize } = MH;
+const $ = (id) => document.getElementById(id);
+const LINKS = {
+  donate: 'https://ko-fi.com/moodlehoarder',
+  issues: 'https://github.com/eitanav/moodle-hoarder/issues',
+  privacy: 'https://github.com/eitanav/moodle-hoarder/blob/main/PRIVACY.md',
+  changelog: 'https://github.com/eitanav/moodle-hoarder/blob/main/CHANGELOG.md',
+};
+// Web3Forms key: anonymous, tied on their side to the developer's inbox.
+const FEEDBACK = { url: 'https://api.web3forms.com/submit', key: '5c375fcc-f783-40eb-a951-9f48741568ba' };
+let settings;
 
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => document.querySelectorAll(sel);
-
-const DOWNLOAD_HISTORY_KEY = 'downloadHistory';
-
-// Activity types shown in the file-type picker. Labels resolve through
-// i18n at render time (key `ft.<type>`), so they re-translate on language
-// switch like everything else.
-const FILETYPE_KEYS = [
-  'resource', 'folder', 'assign', 'url', 'page', 'book', 'quiz', 'lesson',
-  'forum', 'chat', 'feedback', 'choice', 'wiki', 'glossary', 'workshop',
-  'scorm', 'h5pactivity',
+const SECTIONS = [
+  { id: 'look', items: [
+    { key: 'uiLanguage', seg: ['auto', 'he', 'en'] }, { key: 'theme', seg: ['auto', 'light', 'dark'] },
+    { key: 'accentColor', seg: ['orange-pink', 'blue-ariel'] }, { key: 'compactMode' },
+  ] },
+  { id: 'zip', items: [{ key: 'zipLayout', seg: ['sections', 'flat', 'both'] }, { key: 'smartNames' }, { key: 'includeIndex' }, { key: 'includeGrades' }, { key: 'includeJson' }] },
+  { id: 'download', items: [{ key: 'saveAs' }, { key: 'downloadSubfolder', text: 'Moodle/2026' }, { key: 'maxFileSizeMB', number: true }, { key: 'fileTypes', types: true }] },
+  { id: 'menu', items: [{ key: 'rightClickBehavior', seg: ['immediate', 'queue', 'ask'] }, { key: 'rightClickSaveAs' }] },
+  { id: 'zoom', items: [{ key: 'transcriptFormats', seg: ['txt', 'vtt', 'both'] }, { key: 'examHighlights' }, { key: 'transcriptConcurrency', seg: [1, 2, 3] }, { key: 'videoConcurrency', seg: [1, 2, 3] }] },
+  { id: 'deadlines', items: [{ key: 'deadlineReminders' }] },
+  { id: 'storage', draw: drawStorage },
+  { id: 'history', draw: drawHistory },
+  { id: 'feedback', draw: drawFeedback },
+  { id: 'about', draw: drawAbout },
 ];
 
-function flashSaved() {
-  const el = $('#status');
-  el.classList.add('show');
-  clearTimeout(flashSaved._t);
-  flashSaved._t = setTimeout(() => el.classList.remove('show'), 1200);
+function flash() {
+  $('saved').textContent = t('opt.saved');
+  $('saved').classList.add('on');
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => $('saved').classList.remove('on'), 1200);
+}
+async function set(key, value) {
+  settings = await updateSetting(key, value);
+  if (key === 'theme' || key === 'accentColor') applyTheme(settings.theme, settings.accentColor);
+  if (key === 'uiLanguage') { applyLanguage(resolveLanguage(value, MH.courseLang)); draw(); }
+  flash();
 }
 
-function bindToggle(input, key, settings) {
-  input.checked = !!settings[key];
-  input.addEventListener('change', async () => {
-    await updateSetting(key, input.checked);
-    flashSaved();
-  });
-}
-
-function bindText(input, key, settings) {
-  input.value = settings[key] ?? '';
-  let timer;
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      const v = input.type === 'number' ? (+input.value || 0) : input.value;
-      await updateSetting(key, v);
-      flashSaved();
-    }, 350);
-  });
-}
-
-function bindRadios(container, key, settings, onChange) {
-  const value = settings[key];
-  for (const label of container.querySelectorAll('label')) {
-    const radio = label.querySelector('input[type="radio"]');
-    if (radio.value === value) label.classList.add('active');
-    radio.checked = radio.value === value;
-    label.addEventListener('click', async (e) => {
-      e.preventDefault();
-      container.querySelectorAll('label').forEach(l => l.classList.remove('active'));
-      label.classList.add('active');
-      radio.checked = true;
-      await updateSetting(key, radio.value);
-      // Live side-effect (e.g. apply theme immediately) BEFORE flashSaved so
-      // the toast doesn't appear on the still-old background.
-      if (typeof onChange === 'function') onChange(radio.value);
-      flashSaved();
-    });
+function control(it) {
+  const id = `s-${it.key}`, value = settings[it.key];
+  if (it.seg) {
+    return h('div', { class: 'seg', role: 'radiogroup', 'aria-labelledby': `${id}-n` }, it.seg.map((v) => h('label', {},
+      h('input', { type: 'radio', name: id, checked: String(value) === String(v), onchange: () => set(it.key, v) }), h('span', {}, typeof v === 'number' ? String(v) : t(`set.${it.key}.${v}`)))));
   }
+  if (it.text || it.number) {
+    let timer;
+    const input = h('input', { id, class: `field ${it.number ? 'num' : ''}`, type: it.number ? 'number' : 'text', dir: 'ltr', placeholder: it.text, min: it.number ? '0' : null, value: String(value || (it.number ? 0 : '')) });
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => set(it.key, it.number ? Math.max(0, Number(input.value) || 0) : input.value.trim()), 400); });
+    return input;
+  }
+  return h('input', { id, type: 'checkbox', role: 'switch', class: 'switch', checked: !!value, onchange: (e) => set(it.key, e.target.checked) });
+}
+function row(it) {
+  const id = `s-${it.key}`;
+  const about = h('div', { class: 'about' }, h(it.seg || it.types ? 'span' : 'label', { class: 'name', id: `${id}-n`, for: it.seg || it.types ? null : id }, t(`set.${it.key}`)), h('p', {}, t(`set.${it.key}.hint`)));
+  if (!it.types) return h('div', { class: 'set' }, about, control(it));
+  return h('div', { class: 'set' }, about, h('div', { class: 'types' }, Object.keys(SETTINGS_DEFAULTS.fileTypes).map((k) => h('label', {},
+    h('input', { type: 'checkbox', checked: settings.fileTypes[k] !== false, onchange: (e) => set('fileTypes', { ...settings.fileTypes, [k]: e.target.checked }) }), icon(k), t(`ft.${k}`)))));
 }
 
-function renderFileTypes(settings) {
-  const wrap = $('#fileTypes');
-  wrap.innerHTML = '';
-  for (const type of FILETYPE_KEYS) {
-    const enabled = settings.fileTypes[type] !== false;
-    const lbl = document.createElement('label');
-    lbl.innerHTML = `<input type="checkbox" ${enabled ? 'checked' : ''}> <span></span>`;
-    lbl.querySelector('span').textContent = t(`ft.${type}`);
-    const checkbox = lbl.querySelector('input');
-    checkbox.addEventListener('change', async () => {
-      const s = await getSettings();
-      s.fileTypes = { ...s.fileTypes, [type]: checkbox.checked };
-      await saveSettings(s);
-      flashSaved();
-    });
-    wrap.appendChild(lbl);
-  }
+function draw() {
+  document.title = `${t('options.title')} - Moodle Hoarder`;
+  $('version').textContent = `v${chrome.runtime.getManifest().version}`;
+  $('nav').replaceChildren(...SECTIONS.map((s) => h('a', { href: `#${s.id}` }, t(`opt.${s.id}`))));
+  $('main').replaceChildren(...SECTIONS.map((s) => {
+    const el = h('section', { id: s.id }, h('h2', {}, t(`opt.${s.id}`)), s.items?.map(row));
+    s.draw?.(el);
+    return el;
+  }));
+  self.drawDevSections?.(); // dev-only
 }
 
-function formatBytes(n) {
-  if (!n) return '—';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  let v = +n || 0, i = 0;
-  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-  return `${v.toFixed(i ? 1 : 0)} ${units[i]}`;
+// ----- Storage -----
+async function drawStorage(el) {
+  const [ck, tr, est] = await Promise.all([MH.idb.count('checkpoints').catch(() => 0), MH.idb.count('transcripts').catch(() => 0), navigator.storage.estimate().catch(() => ({}))]);
+  const line = (name, hint, label, n, fn) => h('div', { class: 'set' }, h('div', { class: 'about' }, h('span', { class: 'name' }, t(name)), h('p', {}, t(hint, { n, size: formatSize(est.usage) }))),
+    h('button', { class: 'btn', disabled: !n, onclick: async () => { if (!confirm(t(label + '.confirm'))) return; await fn(); draw(); flash(); } }, t(label)));
+  el.append(
+    line('opt.storage.temp', 'opt.storage.temp.hint', 'opt.storage.temp.clear', ck, () => MH.idb.clear('checkpoints')),
+    line('opt.storage.tr', 'opt.storage.tr.hint', 'opt.storage.tr.clear', tr, () => MH.idb.clear('transcripts')),
+    line('opt.reset', 'opt.reset.hint', 'opt.reset.btn', 1, async () => { settings = await resetSettings(); applyTheme(settings.theme, settings.accentColor); applyLanguage(resolveLanguage(settings.uiLanguage, MH.courseLang)); }));
 }
 
-function historyTypeLabel(type) {
-  return ({
-    course: t('opt.history.type.course'),
-    'zoom-links': t('opt.history.type.zoomlinks'),
-    'zoom-videos': t('opt.history.type.zoomvideos'),
-    legacySeen: t('opt.history.type.legacy'),
-  })[type] || type || t('opt.history.fallback');
+// ----- History -----
+const SECONDS_PER_ITEM = 25; // open, click, save, rename: a cautious guess
+async function loadHistory() {
+  const all = await chrome.storage.local.get(null);
+  const list = Array.isArray(all.downloadHistory) ? [...all.downloadHistory] : [];
+  const known = new Set(list.map((e) => String(e.courseId || '')));
+  for (const [k, v] of Object.entries(all)) { // courses from before there was a history
+    const id = k.startsWith('seen_') && k.slice(5);
+    if (id && !known.has(id)) list.push({ type: 'course', title: v.courseName || id, courseId: id, sourceUrl: v.courseUrl, finishedAt: v.lastDownload, status: 'success', itemCount: v.items?.length || 0, successCount: v.items?.length || 0 });
+  }
+  return list.sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
+}
+async function drawHistory(el) {
+  const list = await loadHistory();
+  const items = list.reduce((n, e) => n + (e.successCount ?? e.itemCount ?? 0), 0);
+  if (!items) return el.append(h('p', { class: 'mut' }, t('opt.history.empty')));
+  const min = Math.max(1, Math.round(items * SECONDS_PER_ITEM / 60));
+  const link = (e) => { const u = e.sourceUrl || (e.courseId && `https://moodlearn.ariel.ac.il/course/view.php?id=${e.courseId}`); return /^https:\/\//.test(u || '') ? h('a', { href: u, target: '_blank', dir: 'auto' }, e.title || e.filename || '?') : e.title || '?'; };
+  el.append(
+    h('div', { class: 'set', style: 'border-top:0' }, h('div', { class: 'about' }, h('div', { class: 'stat' }, min < 90 ? t('opt.saved.m', { n: min }) : t('opt.saved.h', { n: Math.round(min / 60) })), h('p', {}, t('opt.saved.note', { items, n: list.length, sec: SECONDS_PER_ITEM }))),
+      h('button', { class: 'btn', onclick: async () => {
+        if (!confirm(t('opt.history.clear.confirm'))) return;
+        const all = await chrome.storage.local.get(null);
+        const jobs = { course: 'mhCoursePending', transcripts: 'mhZoomPending_transcripts', videos: 'mhZoomPending_videos' };
+        await chrome.storage.local.remove(['downloadHistory', 'mh-search-history', 'mh-course-clicks', ...Object.keys(all).filter((k) => k.startsWith('seen_')),
+          ...Object.entries(jobs).filter(([k]) => all[`mhJob_${k}`]?.state !== 'running').flatMap(([k, pending]) => [`mhJob_${k}`, pending])]);
+        draw(); flash();
+      } }, t('opt.history.clear'))),
+    h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['what', 'type', 'items', 'size', 'date'].map((c) => h('th', {}, t(`opt.history.${c}`))))),
+      h('tbody', {}, list.slice(0, 100).map((e) => h('tr', {}, h('td', {}, link(e)), h('td', {}, t(`opt.history.type.${{ 'zoom-links': 'transcripts', 'zoom-videos': 'videos', queue: 'queue' }[e.type] || 'course'}`)),
+        h('td', { class: 'num' }, `${e.successCount ?? e.itemCount ?? 0}`, e.failedCount ? h('span', { class: 'tag bad', style: 'margin-inline-start:6px' }, t('opt.history.failed', { n: e.failedCount })) : null),
+        h('td', { class: 'num', style: 'white-space:nowrap' }, h('span', { dir: 'ltr' }, e.bytes ? formatSize(e.bytes) : '')), h('td', { class: 'num', style: 'white-space:nowrap' }, e.finishedAt ? MH.dateTime(e.finishedAt) : '')))))));
 }
 
-function historyStatusLabel(status) {
-  return ({
-    success: t('opt.history.status.success'),
-    partial: t('opt.history.status.partial'),
-    failed: t('opt.history.status.failed'),
-  })[status] || '—';
+// ----- Feedback -----
+function drawFeedback(el) {
+  const type = h('select', { class: 'field', 'aria-label': t('opt.feedback.type') }, ['bug', 'feature', 'other'].map((k) => h('option', { value: k }, t(`opt.feedback.${k}`))));
+  const mail = h('input', { class: 'field', type: 'email', dir: 'auto', placeholder: t('opt.feedback.contact'), 'aria-label': t('opt.feedback.contact') });
+  const text = h('textarea', { class: 'field', style: 'width:100%', placeholder: t('opt.feedback.text'), 'aria-label': t('opt.feedback.text') });
+  const status = h('span', { role: 'status' });
+  const send = h('button', { class: 'btn primary', onclick: async () => {
+    if (!text.value.trim()) { status.textContent = t('opt.feedback.none'); text.focus(); return; }
+    send.disabled = true; status.textContent = t('opt.feedback.sending');
+    try {
+      const version = chrome.runtime.getManifest().version;
+      const res = await fetch(FEEDBACK.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: FEEDBACK.key, subject: `Moodle Hoarder feedback [${type.value}] v${version}`, from_name: 'Moodle Hoarder', message: text.value.trim(), feedback_type: type.value, contact: mail.value.trim() || '(none)', version, language: document.documentElement.lang, botcheck: '' }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || `HTTP ${res.status}`);
+      text.value = ''; mail.value = ''; status.textContent = t('opt.feedback.sent');
+    } catch (e) { status.replaceChildren(t('opt.feedback.failed', { error: e.message }), ' ', h('a', { href: LINKS.issues, target: '_blank' }, 'GitHub')); }
+    send.disabled = false;
+  } }, t('opt.feedback.send'));
+  el.append(h('p', { class: 'mut' }, t('opt.feedback.about')), h('div', { class: 'form' }, h('div', { class: 'row' }, type, mail), text, h('div', { class: 'row', style: 'align-items:center' }, send, status)));
 }
 
-// Loads all download-history entries (new downloadHistory list + legacy
-// seen_<courseId> records) sorted newest-first. Shared by the history table
-// and the time-saved counter.
-async function loadHistoryEntries() {
-  const stored = await chrome.storage.local.get(null);
-  const entries = Array.isArray(stored[DOWNLOAD_HISTORY_KEY]) ? [...stored[DOWNLOAD_HISTORY_KEY]] : [];
-  const seenCourseIdsInHistory = new Set(entries.map(e => String(e.courseId || '')).filter(Boolean));
-
-  // Backward-compatible fallback: old versions only wrote seen_<courseId>.
-  for (const [key, value] of Object.entries(stored)) {
-    if (!key.startsWith('seen_')) continue;
-    const courseId = key.slice(5);
-    if (seenCourseIdsInHistory.has(courseId)) continue;
-    entries.push({
-      id: `legacy_${courseId}`,
-      type: 'legacySeen',
-      title: value.courseName || t('opt.history.legacy.course', { id: courseId }),
-      courseId,
-      sourceUrl: value.courseUrl || `https://moodlearn.ariel.ac.il/course/view.php?id=${encodeURIComponent(courseId)}`,
-      finishedAt: value.lastDownload || 0,
-      status: 'success',
-      itemCount: (value.items || []).length,
-      successCount: (value.items || []).length,
-      failedCount: 0,
-      bytes: 0,
-    });
-  }
-  entries.sort((a, b) => (b.finishedAt || b.startedAt || 0) - (a.finishedAt || a.startedAt || 0));
-  return entries;
+function drawAbout(el) {
+  const a = (href, key) => h('a', { class: 'btn', href, target: '_blank' }, t(key));
+  el.append(h('p', { style: 'max-width:62ch;margin-bottom:12px' }, t('opt.about.story')), h('p', { class: 'mut', style: 'max-width:62ch;margin-bottom:14px' }, t('opt.about.unofficial')),
+    h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' }, a(LINKS.donate, 'opt.about.donate'), a(LINKS.privacy, 'opt.about.privacy'), a(LINKS.changelog, 'opt.about.changelog')),
+    h('p', { class: 'mut', style: 'margin-top:14px;font-size:13px' }, `© ${new Date().getFullYear()} E.A`));
 }
 
-// Rough estimate of the manual time each downloaded item would have cost
-// (navigate to it, click, Save As, rename). Deliberately conservative.
-const SECONDS_PER_ITEM = 25;
-
-function formatDuration(totalSeconds) {
-  const mins = Math.max(0, Math.round(totalSeconds / 60));
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? t('opt.stats.time.hm', { h, m }) : t('opt.stats.time.m', { m });
-}
-
-// Renders the "time you saved" card from the download history.
-async function renderStats(entries) {
-  const card = $('#statsCard');
-  if (!card) return;
-  entries = entries || await loadHistoryEntries();
-  const totalItems = entries.reduce((sum, e) => sum + (e.itemCount ?? e.successCount ?? 0), 0);
-  if (!entries.length || totalItems === 0) {
-    card.innerHTML = `<p class="note">${escapeHtml(t('opt.stats.none'))}</p>`;
-    return;
-  }
-  const time = formatDuration(totalItems * SECONDS_PER_ITEM);
-  card.innerHTML = `
-    <p class="headline">${escapeHtml(t('opt.stats.headline', { time }))}</p>
-    <p class="sub">${escapeHtml(t('opt.stats.sub', { items: totalItems, n: entries.length }))}</p>
-    <p class="note">${escapeHtml(t('opt.stats.note', { sec: SECONDS_PER_ITEM }))}</p>`;
-}
-
-async function renderHistory() {
-  const entries = await loadHistoryEntries();
-
-  const table = $('#historyTable');
-  if (!entries.length) {
-    table.innerHTML = `<tr><td class="empty">${escapeHtml(t('opt.history.empty'))}</td></tr>`;
-    return;
-  }
-  const locale = (typeof MH_CURRENT_LANG !== 'undefined' && MH_CURRENT_LANG === 'en') ? 'en-US' : 'he-IL';
-  const head = `
-    <thead><tr>
-      <th>${escapeHtml(t('opt.history.col.download'))}</th>
-      <th>${escapeHtml(t('opt.history.col.type'))}</th>
-      <th>${escapeHtml(t('opt.history.col.items'))}</th>
-      <th>${escapeHtml(t('opt.history.col.status'))}</th>
-      <th>${escapeHtml(t('opt.history.col.size'))}</th>
-      <th>${escapeHtml(t('opt.history.col.date'))}</th>
-      <th>${escapeHtml(t('opt.history.col.action'))}</th>
-    </tr></thead>`;
-  const rows = entries.slice(0, 200).map(e => {
-    const total = e.itemCount ?? e.successCount ?? 0;
-    const counts = e.failedCount
-      ? t('opt.history.counts', { ok: e.successCount || 0, total, failed: e.failedCount })
-      : String(total || '—');
-    const url = e.sourceUrl || (e.courseId ? `https://moodlearn.ariel.ac.il/course/view.php?id=${encodeURIComponent(e.courseId)}` : '');
-    const action = url ? `<a href="${escapeHtml(url)}" target="_blank" style="color: var(--accent);">${escapeHtml(t('opt.history.open'))}</a>` : '—';
-    return `
-      <tr>
-        <td>${escapeHtml(e.title || e.filename || t('opt.history.fallback'))}</td>
-        <td>${escapeHtml(historyTypeLabel(e.type))}</td>
-        <td>${escapeHtml(counts)}</td>
-        <td>${escapeHtml(historyStatusLabel(e.status))}</td>
-        <td>${formatBytes(e.bytes)}</td>
-        <td>${e.finishedAt || e.startedAt ? new Date(e.finishedAt || e.startedAt).toLocaleString(locale) : '—'}</td>
-        <td>${action}</td>
-      </tr>`;
-  }).join('');
-  table.innerHTML = head + '<tbody>' + rows + '</tbody>';
-}
-
-// Strings that aren't bound via [data-i18n] in the HTML (built in JS or
-// needing a runtime value like the year). Safe to call repeatedly — runs
-// on init and again whenever the UI language changes.
-function applyDynamicI18n() {
-  const copy = $('#aboutCopy');
-  if (copy) copy.textContent = t('opt.about.copy', { year: new Date().getFullYear() });
-}
-
-// Last update-check result, kept so the banner text can be re-rendered when
-// the UI language changes.
-let lastUpdateInfo = null;
-
-function showUpdateResult(info, { showResultLine = true } = {}) {
-  lastUpdateInfo = info;
-  const head = $('#updateBannerHead');
-  const banner = $('#updateBanner');
-  const result = $('#updateCheckResult');
-  if (info && info.hasUpdate) {
-    const msg = t('opt.updates.available', { v: info.latest });
-    if (head) head.textContent = msg;
-    if (banner) banner.style.display = 'block';
-    if (result && showResultLine) result.textContent = msg;
-  } else {
-    if (banner) banner.style.display = 'none';
-    if (result && showResultLine) {
-      result.textContent = info && info.error
-        ? t('opt.updates.failed')
-        : t('opt.updates.uptodate', { v: (info && info.current) || mhCurrentVersion() });
-    }
-  }
-}
-
-// Trigger the native-host update (git pull on disk), then report the result.
-// statusSel / btnSel are CSS selectors for the status element and the button.
-async function runNativeUpdate(statusSel, btnSel) {
-  const status = $(statusSel);
-  const btn = $(btnSel);
-  if (btn) btn.disabled = true;
-  if (status) status.innerHTML = t('opt.updates.updating');
-  const res = (typeof mhNativeUpdate === 'function') ? await mhNativeUpdate() : { ok: false, error: 'host-missing' };
-  if (btn) btn.disabled = false;
-  if (!status) return;
-  if (res.ok) {
-    status.innerHTML = res.updated
-      ? t('opt.updates.updated', { v: res.after || '' })
-      : t('opt.updates.alreadylatest', { v: res.after || mhCurrentVersion() });
-  } else if (res.error === 'host-missing') {
-    status.innerHTML = t('opt.updates.nohost');
-  } else {
-    status.innerHTML = t('opt.updates.updatefailed', { msg: res.error || res.detail || '' });
-  }
-}
-
-// Send feedback through Web3Forms (configured via MH_FEEDBACK_KEY). The owner's
-// email is never in the code — Web3Forms maps the anonymous key to it. Falls
-// back to a GitHub Issues link if the key isn't set or the request fails.
-async function sendFeedback() {
-  const msgEl = $('#feedbackMessage');
-  const status = $('#feedbackStatus');
-  const btn = $('#feedbackSend');
-  const issues = (typeof MH_ISSUES_URL === 'string' && MH_ISSUES_URL)
-    ? MH_ISSUES_URL : 'https://github.com/eitanav/moodle-hoarder/issues';
-  const githubLink = ` <a href="${issues}" target="_blank">${escapeHtml(t('opt.feedback.github'))}</a>`;
-  const msg = (msgEl && msgEl.value || '').trim();
-  if (!msg) { if (status) status.textContent = t('opt.feedback.empty'); return; }
-  if (typeof MH_FEEDBACK_KEY !== 'string' || !MH_FEEDBACK_KEY.trim()) {
-    if (status) status.innerHTML = escapeHtml(t('opt.feedback.notset')) + githubLink;
-    return;
-  }
-  const type = ($('#feedbackType') && $('#feedbackType').value) || 'other';
-  const contact = ($('#feedbackContact') && $('#feedbackContact').value || '').trim();
-  if (btn) btn.disabled = true;
-  if (status) status.textContent = t('opt.feedback.sending');
-  try {
-    const res = await fetch(MH_FEEDBACK_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        access_key: MH_FEEDBACK_KEY.trim(),
-        subject: `Moodle Hoarder feedback [${type}] v${mhCurrentVersion()}`,
-        from_name: 'Moodle Hoarder',
-        message: msg,
-        feedback_type: type,
-        contact: contact || '(none)',
-        version: mhCurrentVersion(),
-        language: (typeof MH_CURRENT_LANG !== 'undefined' ? MH_CURRENT_LANG : ''),
-        botcheck: '',
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data && data.success) {
-      if (status) status.textContent = t('opt.feedback.sent');
-      if (msgEl) msgEl.value = '';
-      const c = $('#feedbackContact'); if (c) c.value = '';
-    } else {
-      const reason = (data && data.message) ? data.message : ('HTTP ' + res.status);
-      if (status) status.innerHTML = escapeHtml(t('opt.feedback.failed') + ' — ' + reason) + githubLink;
-    }
-  } catch (e) {
-    const reason = (e && e.message) ? e.message : String(e);
-    if (status) status.innerHTML = escapeHtml(t('opt.feedback.failed') + ' — ' + reason) + githubLink;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-}
-
-(async function init() {
-  const settings = await getSettings();
-  applyTheme(settings.theme);
-  applyAccent(settings.accentColor);
-  // Resolve and apply UI language (ROADMAP #16). The options page is a
-  // tab — no active Moodle tab to sniff a course lang from — so 'auto'
-  // falls through to navigator.language.
-  if (typeof applyLanguage === 'function') {
-    applyLanguage(resolveLanguage(settings.uiLanguage, null));
-  }
-  applyDynamicI18n();
-
-  // toggles
-  for (const input of $$('input.toggle')) {
-    const key = input.dataset.setting;
-    if (key) bindToggle(input, key, settings);
-  }
-  // text + number inputs
-  for (const input of $$('input[type="text"][data-setting], input[type="number"][data-setting]')) {
-    bindText(input, input.dataset.setting, settings);
-  }
-  // radio groups — theme gets a live applyTheme callback so the page
-  // re-themes instantly (no reload, no relying on radio change events
-  // which don't always fire on display:none inputs).
-  for (const wrap of $$('.radios[data-setting]')) {
-    const key = wrap.dataset.setting;
-    let onChange = null;
-    if (key === 'theme') onChange = applyTheme;
-    else if (key === 'accentColor') onChange = applyAccent;
-    else if (key === 'uiLanguage') {
-      // Live re-translate when the user picks a different language. 'auto'
-      // resolves against navigator.language here (no active Moodle tab in
-      // the options page). Re-render the JS-built bits (file types, history,
-      // about line) so they switch language too — not just [data-i18n] nodes.
-      onChange = async (v) => {
-        applyLanguage(resolveLanguage(v, null));
-        applyDynamicI18n();
-        const s = await getSettings();
-        renderFileTypes(s);
-        await renderHistory();
-        await renderStats();
-        if (lastUpdateInfo) showUpdateResult(lastUpdateInfo, { showResultLine: false });
-      };
-    }
-    bindRadios(wrap, key, settings, onChange);
-  }
-
-  renderFileTypes(settings);
-  await renderHistory();
-  await renderStats();
-
-  // Donation button — only shown once MH_DONATE_URL is configured in updates.js.
-  const donate = $('#donateBtn');
-  if (donate && typeof MH_DONATE_URL === 'string' && MH_DONATE_URL.trim()) {
-    donate.href = MH_DONATE_URL.trim();
-    donate.style.display = 'inline-block';
-  }
-
-  $('#feedbackSend')?.addEventListener('click', sendFeedback);
-
-  // ----- Updates -----
-  const cv = $('#currentVersion');
-  if (cv && typeof mhCurrentVersion === 'function') cv.textContent = 'v' + mhCurrentVersion();
-  $('#updateOpenExt')?.addEventListener('click', () => { if (typeof mhOpenExtensionsPage === 'function') mhOpenExtensionsPage(); });
-  $('#updateReloadNow')?.addEventListener('click', () => { if (typeof mhReloadExtension === 'function') mhReloadExtension(); });
-  $('#updateRunNow')?.addEventListener('click', () => runNativeUpdate('#updateBannerStatus', '#updateRunNow'));
-  $('#checkUpdateNow')?.addEventListener('click', async () => {
-    const result = $('#updateCheckResult');
-    if (result) result.textContent = t('opt.updates.checking');
-    const info = await mhCheckForUpdate(true);
-    showUpdateResult(info);
-  });
-  // Passive, throttled check on open — only surface the banner if newer.
-  if (settings.checkUpdates !== false && typeof mhCheckForUpdate === 'function') {
-    mhCheckForUpdate(false)
-      .then(info => { if (info && info.hasUpdate) showUpdateResult(info, { showResultLine: false }); })
-      .catch(() => {});
-  }
-
-  $('#clearHistory').addEventListener('click', async () => {
-    if (!confirm(t('opt.history.clear.confirm'))) return;
-    const stored = await chrome.storage.local.get(null);
-    const toRemove = Object.keys(stored).filter(k => k.startsWith('seen_'));
-    toRemove.push(DOWNLOAD_HISTORY_KEY);
-    await chrome.storage.local.remove(toRemove);
-    await renderHistory();
-    flashSaved();
-  });
-
-  $('#resetSettings').addEventListener('click', async () => {
-    if (!confirm(t('opt.reset.confirm'))) return;
-    await resetSettings();
-    // reload UI
-    location.reload();
-  });
-})();
+(async () => { settings = await MH.boot(); draw(); })();

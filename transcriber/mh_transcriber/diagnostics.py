@@ -73,7 +73,7 @@ def get_nvidia_smi_snapshot(timeout_seconds: float = 4.0) -> list[NvidiaSmiSnaps
             errors="replace",
             timeout=timeout_seconds,
         )
-    except (FileNotFoundError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.TimeoutExpired):
         return []
     if result.returncode != 0:
         return []
@@ -101,11 +101,15 @@ def collect_cuda_diagnostics() -> list[str]:
     """Collect safe CUDA/CTranslate2 diagnostics without requiring faster-whisper to be installed."""
 
     lines: list[str] = []
+    ctranslate2 = None
     if importlib.util.find_spec("ctranslate2") is None:
         lines.append("CTranslate2 is not installed yet; run setup first.")
     else:
-        import ctranslate2
-
+        try:
+            import ctranslate2
+        except (ImportError, OSError) as exc:  # e.g. a missing Visual C++ runtime DLL on Windows
+            lines.append(f"CTranslate2 is installed but failed to load: {exc}")
+    if ctranslate2 is not None:
         try:
             cuda_devices = ctranslate2.get_cuda_device_count()
         except Exception as exc:  # noqa: BLE001 - diagnostics should not crash transcription

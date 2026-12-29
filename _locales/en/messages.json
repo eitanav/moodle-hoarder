@@ -1,0 +1,8 @@
+{
+  "name": {
+    "message": "Moodle Hoarder - courses and transcripts (unofficial)"
+  },
+  "description": {
+    "message": "Download a whole Ariel Moodle course as a tidy ZIP, save Zoom transcripts and videos, and find what lecturers marked for the exam."
+  }
+}

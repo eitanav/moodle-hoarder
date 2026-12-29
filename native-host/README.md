@@ -7,7 +7,7 @@
 
 ## התקנה (פעם אחת)
 
-1. ודא ש-`git` ו-`python` מותקנים וב-PATH (אם השתמשת ב-transcriber — כבר יש לך).
+1. ודא ש-`git` ו-Python 3 מותקנים (אם השתמשת ב-transcriber — Python כבר יש לך).
 2. הפעל דאבל-קליק על **`install.bat`** שבתיקייה הזו.
 3. סגור ופתח מחדש את הדפדפן (כדי שיקלוט את ה-host).
 
@@ -19,7 +19,10 @@
 - `install.bat` יוצר את `com.moodle_hoarder.updater.json` (Native Messaging Host
   manifest) עם הנתיב המוחלט, ורושם אותו ב-Registry של המשתמש (Chrome/Edge/Brave).
 - `mh_updater.bat` → `mh_updater.py` הוא ה-host: מקבל הודעה מהתוסף ומריץ
-  `git fetch` + `git reset --hard origin/main` בתיקיית התוסף.
+  `git fetch` + `git reset --hard origin/main` בתיקיית התוסף. אם ערכת קבצים של
+  התוסף, העריכות נשמרות קודם ב-`git stash`. קבצים שהוספת בעצמך לא נמחקים.
+- אם העדכון נכשל (אין אינטרנט, Git לא מותקן, התיקייה הורדה כ-ZIP) הקבצים נשארים
+  כמו שהיו, והתוסף מציג את הסיבה.
 - ה-host מורשה לדבר **רק** עם התוסף הספציפי (לפי ה-ID הקבוע
   `najfelnccehphphopjpgeomihocoinfk`).
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Sequence
 
@@ -74,15 +75,24 @@ def format_plain_text(segments: Sequence[TranscriptSegment]) -> str:
     return "\n".join(lines).strip() + ("\n" if lines else "")
 
 
+def _cue_text(text: str) -> str:
+    """Drop blank lines: inside SRT/VTT a blank line ends the cue."""
+
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+
 def format_srt(segments: Sequence[TranscriptSegment]) -> str:
     """Create SubRip subtitles."""
 
     blocks: list[str] = []
-    for index, segment in enumerate(segments, start=1):
+    for segment in segments:
+        text = _cue_text(segment.text)
+        if not text:
+            continue
         blocks.append(
-            f"{index}\n"
+            f"{len(blocks) + 1}\n"
             f"{format_timestamp(segment.start)} --> {format_timestamp(segment.end)}\n"
-            f"{segment.text}"
+            f"{text}"
         )
     return "\n\n".join(blocks).strip() + ("\n" if blocks else "")
 
@@ -92,15 +102,35 @@ def format_vtt(segments: Sequence[TranscriptSegment]) -> str:
 
     blocks = ["WEBVTT", ""]
     for segment in segments:
+        text = _cue_text(segment.text)
+        if not text:
+            continue
+        # A raw "<" starts a tag in WebVTT, so "a < b" would lose its text.
+        text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         blocks.append(
             f"{format_timestamp(segment.start, vtt=True)} --> {format_timestamp(segment.end, vtt=True)}\n"
-            f"{segment.text}"
+            f"{text}"
         )
         blocks.append("")
     return "\n".join(blocks).rstrip() + "\n"
 
 
 SUPPORTED_FORMATS = ("txt", "srt", "vtt", "json")
+
+
+def _write_text(path: Path, text: str) -> Path:
+    """Write one output file and return the path that was really written.
+
+    An older transcript that is still open (Word locks it on Windows) must not
+    throw away hours of transcription, so fall back to a new name next to it.
+    """
+
+    try:
+        path.write_text(text, encoding="utf-8")
+    except PermissionError:
+        path = path.with_name(f"{path.stem} ({datetime.now():%Y%m%d-%H%M%S}){path.suffix}")
+        path.write_text(text, encoding="utf-8")
+    return path
 
 
 def write_outputs(
@@ -124,43 +154,33 @@ def write_outputs(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     normalized = normalize_segments(segments)
+    # Append the extension instead of using with_suffix(): for "Lecture 12.3.mp4"
+    # with_suffix() drops ".3", so "12.3" and "12.4" would overwrite each other.
     stem = audio_path.stem
-    base = output_dir / stem
 
-    writers = {
-        "txt": lambda: base.with_suffix(".txt").write_text(
-            format_plain_text(normalized), encoding="utf-8"
-        ),
-        "srt": lambda: base.with_suffix(".srt").write_text(
-            format_srt(normalized), encoding="utf-8"
-        ),
-        "vtt": lambda: base.with_suffix(".vtt").write_text(
-            format_vtt(normalized), encoding="utf-8"
-        ),
-        "json": lambda: base.with_suffix(".json").write_text(
-            json.dumps(
-                {
-                    "schema": "moodle-hoarder-transcript-v1",
-                    "source": str(audio_path),
-                    "model": model_name,
-                    "language": language,
-                    "duration": duration,
-                    "segments": [asdict(segment) for segment in normalized],
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        ),
+    contents = {
+        "txt": lambda: format_plain_text(normalized),
+        "srt": lambda: format_srt(normalized),
+        "vtt": lambda: format_vtt(normalized),
+        "json": lambda: json.dumps(
+            {
+                "schema": "moodle-hoarder-transcript-v1",
+                "source": str(audio_path),
+                "model": model_name,
+                "language": language,
+                "duration": duration,
+                "segments": [asdict(segment) for segment in normalized],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
     }
 
     paths: dict[str, Path] = {}
     for fmt in SUPPORTED_FORMATS:
-        if fmt not in selected:
-            continue
-        writers[fmt]()
-        paths[fmt] = base.with_suffix(f".{fmt}")
+        if fmt in selected:
+            paths[fmt] = _write_text(output_dir / f"{stem}.{fmt}", contents[fmt]())
     return paths
 
 

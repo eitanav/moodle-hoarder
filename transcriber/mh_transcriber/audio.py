@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import atexit
 from collections.abc import Callable
+import functools
 from pathlib import Path
 import importlib.util
 import re
@@ -55,6 +57,34 @@ def _resolve_ffmpeg_executable() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
+# ffmpeg stderr fragment -> what it means for the person looking at the screen.
+_FFMPEG_HINTS = (
+    ("does not contain any stream", "בקובץ הזה אין פס קול, ולכן אין מה לתמלל."),
+    ("moov atom not found", "הקובץ קטוע — כנראה שההורדה שלו לא הושלמה. הורד אותו מחדש ונסה שוב."),
+    ("no space left on device", "אין מספיק מקום פנוי בדיסק לקובץ האודיו הזמני. פנה מקום ונסה שוב."),
+    ("invalid data found", "הקובץ פגום או שאינו קובץ אודיו/וידאו. נסה להוריד אותו מחדש."),
+)
+
+
+def _explain_ffmpeg_failure(output: str) -> str:
+    lowered = output.lower()
+    for fragment, hint in _FFMPEG_HINTS:
+        if fragment in lowered:
+            return hint + "\n"
+    return ""
+
+
+def _stop_process(process: subprocess.Popen) -> None:
+    """Make sure ffmpeg is gone, so its temporary WAV can be deleted (Windows locks open files)."""
+
+    if process.poll() is None:
+        process.kill()
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
+
+
 def prepare_audio_for_transcription(
     *,
     input_path: Path,
@@ -69,10 +99,12 @@ def prepare_audio_for_transcription(
     """
 
     ffmpeg = _resolve_ffmpeg_executable()
-    output_path = work_dir / f"{input_path.stem}.mh-transcriber.16k.wav"
+    # Fixed short name: a long source name plus a suffix can exceed the OS limit.
+    output_path = work_dir / "audio.16k.wav"
     command = [
         ffmpeg,
         "-hide_banner",
+        "-nostdin",
         "-y",
         "-i",
         str(input_path),
@@ -95,6 +127,7 @@ def prepare_audio_for_transcription(
     last_reported_second = -10.0
     process = subprocess.Popen(
         command,
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
         text=True,
@@ -102,31 +135,44 @@ def prepare_audio_for_transcription(
         errors="replace",
     )
     stderr_tail: list[str] = []
-    assert process.stderr is not None
-    for raw_line in process.stderr:
-        line = raw_line.strip()
-        if line:
-            stderr_tail.append(line)
-            stderr_tail = stderr_tail[-8:]
-        parsed_duration = parse_ffmpeg_duration(line)
-        if parsed_duration:
-            duration = parsed_duration
-            if progress:
-                progress(f"Audio/video duration detected: {duration / 60:0.1f} minutes.")
-        progress_time = parse_ffmpeg_progress_time(line)
-        if progress_time is not None and progress_time - last_reported_second >= 10:
-            last_reported_second = progress_time
-            if progress:
-                if duration:
-                    percent = min(100.0, (progress_time / duration) * 100)
-                    progress(f"Prepared audio {progress_time:0.1f}s/{duration:0.1f}s ({percent:0.1f}%).")
-                else:
-                    progress(f"Prepared audio through {progress_time:0.1f}s.")
+    # The progress callback raises to cancel, and the GUI window can be closed at
+    # any point. In both cases ffmpeg must not keep converting in the background.
+    stop = functools.partial(_stop_process, process)
+    atexit.register(stop)
+    try:
+        assert process.stderr is not None
+        for raw_line in process.stderr:
+            line = raw_line.strip()
+            if line:
+                stderr_tail.append(line)
+                stderr_tail = stderr_tail[-8:]
+            parsed_duration = parse_ffmpeg_duration(line)
+            if parsed_duration:
+                duration = parsed_duration
+                if progress:
+                    progress(f"Audio/video duration detected: {duration / 60:0.1f} minutes.")
+            progress_time = parse_ffmpeg_progress_time(line)
+            if progress_time is not None and progress_time - last_reported_second >= 10:
+                last_reported_second = progress_time
+                if progress:
+                    if duration:
+                        percent = min(100.0, (progress_time / duration) * 100)
+                        progress(f"Prepared audio {progress_time:0.1f}s/{duration:0.1f}s ({percent:0.1f}%).")
+                    else:
+                        progress(f"Prepared audio through {progress_time:0.1f}s.")
+        return_code = process.wait()
+    finally:
+        stop()
+        if process.stderr is not None:
+            process.stderr.close()
+        atexit.unregister(stop)
 
-    return_code = process.wait()
     if return_code != 0 or not output_path.exists() or output_path.stat().st_size == 0:
         tail = "\n".join(stderr_tail) if stderr_tail else "No ffmpeg stderr output captured."
-        raise RuntimeError(f"ffmpeg audio preparation failed with exit code {return_code}. Last output:\n{tail}")
+        raise RuntimeError(
+            f"{_explain_ffmpeg_failure(tail)}"
+            f"ffmpeg audio preparation failed with exit code {return_code}. Last output:\n{tail}"
+        )
 
     if progress:
         elapsed = time.monotonic() - started_at

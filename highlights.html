@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-theme="auto" data-accent="warm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moodle Hoarder</title>
+<link rel="icon" href="icons/icon-32.png">
+<script src="theme-bootstrap.js"></script>
+<link rel="stylesheet" href="ui/theme.css">
+<link rel="stylesheet" href="highlights.css">
+</head>
+<body>
+<header>
+  <div class="ttl"><img src="icons/icon-48.png" alt="" width="36" height="36"><div><h1 data-i18n="hl.title"></h1><p class="mut" data-i18n="hl.note"></p></div></div>
+  <div class="acts">
+    <button class="btn" id="import"></button>
+    <button class="btn" id="export"></button>
+    <input type="file" id="files" accept=".vtt,.srt,.txt" multiple hidden>
+  </div>
+</header>
+<div class="layout">
+  <nav id="recs"></nav>
+  <main>
+    <div class="filters" id="filters"></div>
+    <div id="out"></div>
+  </main>
+</div>
+<script src="settings.js"></script>
+<script src="i18n.js"></script>
+<script src="lib/util.js"></script>
+<script src="lib/dates.js"></script>
+<script src="lib/idb.js"></script>
+<script src="lib/transcript.js"></script>
+<script src="lib/highlights.js"></script>
+<script src="ui/dom.js"></script>
+<script src="highlights.js"></script>
+</body>
+</html>

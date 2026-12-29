@@ -1,0 +1,83 @@
+/* Shared look for every page of the extension. Colours come from the icon:
+   raspberry for actions, amber for "new" and highlights, aubergine for text. */
+@font-face { font-family: Rubik; src: url(fonts/rubik-hebrew.woff2) format("woff2"); font-weight: 300 900; unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; src: url(fonts/rubik-latin.woff2) format("woff2"); font-weight: 300 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2011-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+
+:root {
+  --bg: #fbfafd; --card: #fff; --sunken: #f2eff6;
+  --ink: #241c2e; --mut: #6b6177; --line: #e4deeb;
+  --ac: #c2264b; --ac-strong: #a31c3d; --ac-soft: #fbe9ee; --on-ac: #fff;
+  --amber: #ffbd58; --amber-ink: #4a2f00; --amber-soft: #fff1d9;
+  --ok: #1c7a4d; --ok-soft: #e2f4ea; --bad: #b3261e; --bad-soft: #fcebe9;
+  --shadow: 0 1px 2px #241c2e14, 0 8px 24px #241c2e14;
+  --r: 12px; --r-s: 8px;
+  color-scheme: light;
+  font: 400 14px/1.45 Rubik, "Segoe UI", Arial, sans-serif;
+}
+:root[data-accent="blue"] { --ac: #00558f; --ac-strong: #003f6b; --ac-soft: #e3f0f9; }
+:root[data-theme="dark"] {
+  --bg: #17131e; --card: #211b2b; --sunken: #2a2336;
+  --ink: #f1ecf6; --mut: #a99fb6; --line: #372e44;
+  --ac: #ff7a93; --ac-strong: #ff95a9; --ac-soft: #3d2130; --on-ac: #2a0a14;
+  --amber-ink: #2e1c00; --amber-soft: #3b2d16;
+  --ok: #6fd3a0; --ok-soft: #1c3529; --bad: #ff9a91; --bad-soft: #3f2222;
+  --shadow: 0 1px 2px #0006, 0 8px 24px #0005;
+  color-scheme: dark;
+}
+:root[data-theme="dark"][data-accent="blue"] { --ac: #7cc4f5; --ac-strong: #a0d5f8; --ac-soft: #19324a; --on-ac: #04253d; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #17131e; --card: #211b2b; --sunken: #2a2336;
+    --ink: #f1ecf6; --mut: #a99fb6; --line: #372e44;
+    --ac: #ff7a93; --ac-strong: #ff95a9; --ac-soft: #3d2130; --on-ac: #2a0a14;
+    --amber-ink: #2e1c00; --amber-soft: #3b2d16;
+    --ok: #6fd3a0; --ok-soft: #1c3529; --bad: #ff9a91; --bad-soft: #3f2222;
+    --shadow: 0 1px 2px #0006, 0 8px 24px #0005;
+    color-scheme: dark;
+  }
+  :root[data-theme="auto"][data-accent="blue"] { --ac: #7cc4f5; --ac-strong: #a0d5f8; --ac-soft: #19324a; --on-ac: #04253d; }
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+/* Chrome shrinks body text on extension pages to 75%; font: inherit undoes it. */
+body { margin: 0; font: inherit; background: var(--bg); color: var(--ink); }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+/* A Hebrew name in the English interface (or the reverse) keeps its own word
+   order but lines up with everything around it. */
+[dir="auto"] { text-align: -webkit-match-parent; text-align: match-parent; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--ac); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.ic { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.25em; }
+.num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.mut { color: var(--mut); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 7px 14px;
+  border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); font-weight: 500; line-height: 1.3; cursor: pointer; text-decoration: none; color: var(--ink);
+}
+.btn:hover { border-color: var(--ac); color: var(--ac); }
+.btn:disabled { opacity: .5; cursor: default; border-color: var(--line); color: var(--mut); }
+.btn.primary { background: var(--ac); border-color: var(--ac); color: var(--on-ac); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--ac-strong); border-color: var(--ac-strong); color: var(--on-ac); }
+.btn.primary:disabled { color: var(--on-ac); }
+.btn.quiet { border-color: transparent; background: transparent; }
+.btn.quiet:hover:not(:disabled) { background: var(--ac-soft); }
+.btn.small { min-height: 28px; padding: 3px 10px; font-size: 13px; }
+.btn.icon { width: 34px; min-height: 34px; padding: 0; border-color: transparent; background: transparent; }
+.btn.icon:hover { background: var(--ac-soft); }
+
+.field { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); }
+.field::placeholder { color: var(--mut); opacity: 1; }
+input[type="checkbox"], input[type="radio"] { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--ac); cursor: pointer; }
+.tag { display: inline-block; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; line-height: 1.6; white-space: nowrap; background: var(--sunken); color: var(--mut); }
+.tag.new { background: var(--amber); color: var(--amber-ink); }
+.tag.updated, .tag.ok { background: var(--ok-soft); color: var(--ok); }
+.tag.late, .tag.bad { background: var(--bad-soft); color: var(--bad); }
+.bar { height: 5px; border-radius: 3px; background: var(--sunken); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--ac); transition: width .25s; }
+.bar.wait > i { width: 30%; animation: slide 1.3s ease-in-out infinite alternate; }
+@keyframes slide { from { margin-inline-start: 0; } to { margin-inline-start: 70%; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 3s !important; transition: none !important; } }

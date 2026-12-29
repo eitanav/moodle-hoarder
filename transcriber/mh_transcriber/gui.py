@@ -130,9 +130,15 @@ class TranscriberApp:
             self.output_dir.set(path)
 
     def _on_drop(self, event: object) -> None:
-        data = getattr(event, "data", "").strip()
-        if data.startswith("{") and data.endswith("}"):
-            data = data[1:-1]
+        # The payload is a Tcl list: names with spaces come wrapped in {braces}
+        # and several files can be dropped at once. Only one is supported here.
+        try:
+            dropped = self.root.tk.splitlist(getattr(event, "data", ""))
+        except tk.TclError:
+            dropped = ()
+        data = dropped[0] if dropped else ""
+        if len(dropped) > 1:
+            self._append_log("נגררו כמה קבצים. נבחר רק הראשון (כדי לתמלל כמה ברצף השתמש ב-run_web_windows.bat).")
         if data:
             self.input_path.set(data)
             if not self.output_dir.get():
@@ -157,29 +163,43 @@ class TranscriberApp:
             "compute_type": self.compute_type.get(),
         }
 
-    def _default_debug_report_path(self) -> Path:
-        base_dir = None
-        if self.output_dir.get():
-            base_dir = Path(self.output_dir.get())
-        elif self.input_path.get():
-            base_dir = Path(self.input_path.get()).parent / "transcripts"
+    def _snapshot(self) -> dict[str, object]:
+        """Read the form once, on the main thread.
+
+        The user may already pick the next file while a transcription runs, so
+        the worker (and its error report) must not read the live fields.
+        """
+
+        # Explorer's "Copy as path" wraps the path in quotes.
+        input_path = self.input_path.get().strip().strip('"')
+        output_dir = self.output_dir.get().strip().strip('"')
+        return {
+            "input_path": Path(input_path) if input_path else None,
+            "output_dir": Path(output_dir) if output_dir else None,
+            "settings": self._current_settings(),
+        }
+
+    def _default_debug_report_path(self, job: dict[str, object]) -> Path:
+        if job["output_dir"]:
+            base_dir = job["output_dir"]
+        elif job["input_path"]:
+            base_dir = job["input_path"].parent / "transcripts"
         else:
             base_dir = Path.cwd()
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         return base_dir / f"mh-transcriber-debug-{timestamp}.json"
 
-    def _write_debug_report(self, path: Path, error: BaseException | None = None) -> Path:
+    def _write_debug_report(self, path: Path, job: dict[str, object], error: BaseException | None = None) -> Path:
         return write_debug_report(
             path,
-            input_path=Path(self.input_path.get()) if self.input_path.get() else None,
-            output_dir=Path(self.output_dir.get()) if self.output_dir.get() else None,
-            settings=self._current_settings(),
+            **job,
             recent_log=self._log_lines[-500:],
             error=error,
         )
 
     def _save_debug_report(self) -> None:
-        default_path = self._default_debug_report_path()
+        job = self._snapshot()
+        default_path = self._default_debug_report_path(job)
         path = filedialog.asksaveasfilename(
             title="שמור דוח דיבאג",
             initialdir=str(default_path.parent),
@@ -190,7 +210,7 @@ class TranscriberApp:
         if not path:
             return
         try:
-            written = self._write_debug_report(Path(path))
+            written = self._write_debug_report(Path(path), job)
         except Exception as exc:  # noqa: BLE001 - surface report errors to user
             messagebox.showerror("שגיאה", f"לא הצלחתי לשמור דוח דיבאג: {exc}")
             return
@@ -205,12 +225,12 @@ class TranscriberApp:
         self.status.set("מוריד/בודק מודל...")
         self.progress_bar.start(12)
         self._append_log(f"Downloading/checking model only: {self.model.get()}")
-        self._worker = threading.Thread(target=self._run_model_download, daemon=True)
+        self._worker = threading.Thread(target=self._run_model_download, args=(self.model.get(),), daemon=True)
         self._worker.start()
 
-    def _run_model_download(self) -> None:
+    def _run_model_download(self, model_name: str) -> None:
         try:
-            path = download_model(self.model.get(), progress=self._messages.put)
+            path = download_model(model_name, progress=self._messages.put)
             self._messages.put(f"MODEL_READY:{path}")
         except Exception as exc:  # noqa: BLE001 - surface GUI errors to the user
             self._messages.put("ERROR:" + str(exc))
@@ -225,7 +245,8 @@ class TranscriberApp:
     def _start(self) -> None:
         if self._worker and self._worker.is_alive():
             return
-        if not self.input_path.get():
+        job = self._snapshot()
+        if not job["input_path"]:
             messagebox.showerror("חסר קובץ", "בחר או גרור קובץ הקלטה קודם.")
             return
         self.start_button.configure(state="disabled")
@@ -233,24 +254,25 @@ class TranscriberApp:
         self.log.delete("1.0", "end")
         self._append_log("Started. If this is the first run, model download/loading can take a few minutes.")
         self.progress_bar.start(12)
-        self._worker = threading.Thread(target=self._run_transcription, daemon=True)
+        self._worker = threading.Thread(target=self._run_transcription, args=(job,), daemon=True)
         self._worker.start()
 
-    def _run_transcription(self) -> None:
+    def _run_transcription(self, job: dict[str, object]) -> None:
+        settings = job["settings"]
         try:
             paths = transcribe_file(
-                input_path=Path(self.input_path.get()),
-                output_dir=Path(self.output_dir.get()) if self.output_dir.get() else None,
-                model_name=self.model.get(),
-                language=self.language.get(),
-                device=self.device.get(),
-                compute_type=self.compute_type.get(),
+                input_path=job["input_path"],
+                output_dir=job["output_dir"],
+                model_name=settings["model"],
+                language=settings["language"],
+                device=settings["device"],
+                compute_type=settings["compute_type"],
                 progress=self._messages.put,
             )
             self._messages.put("DONE:" + "\n".join(f"{key}: {value}" for key, value in paths.items()))
         except Exception as exc:  # noqa: BLE001 - surface GUI errors to the user
             try:
-                report_path = self._write_debug_report(self._default_debug_report_path(), error=exc)
+                report_path = self._write_debug_report(self._default_debug_report_path(job), job, error=exc)
             except Exception as report_exc:  # noqa: BLE001 - include report failure in GUI error
                 self._messages.put("ERROR:" + f"{exc}\nDebug report failed: {report_exc}")
             else:

@@ -66,7 +66,11 @@ def download_model(model_name: str, progress: ProgressCallback | None = None) ->
                 self._last_report = now
                 total = self.total or 0
                 current = self.n
-                if total:
+                if getattr(self, "unit", "") == "B":
+                    # Newer huggingface_hub versions report bytes, not files.
+                    percent = f" ({min(100.0, current / total * 100):0.1f}%)" if total else ""
+                    progress(f"Model download progress: {current / 1e6:0.0f}/{total / 1e6:0.0f} MB{percent}.")
+                elif total:
                     percent = min(100.0, current / total * 100)
                     progress(f"Model download progress: {current}/{total} files ({percent:0.1f}%).")
                 else:
@@ -80,7 +84,10 @@ def download_model(model_name: str, progress: ProgressCallback | None = None) ->
         while not stop.wait(20):
             if progress:
                 elapsed = (time.monotonic() - started) / 60
-                progress(f"Still downloading/checking {model_name} ({elapsed:0.1f} min elapsed).")
+                try:
+                    progress(f"Still downloading/checking {model_name} ({elapsed:0.1f} min elapsed).")
+                except Exception:  # noqa: BLE001 - a cancel raised here cannot reach the main thread
+                    return
 
     thread: threading.Thread | None = None
     if progress:
@@ -88,6 +95,17 @@ def download_model(model_name: str, progress: ProgressCallback | None = None) ->
         thread.start()
     try:
         path = snapshot_download(repo_id=repo_id, tqdm_class=ProgressTqdm)
+    except Exception as exc:  # noqa: BLE001 - narrowed right below
+        # No connection, server error or full disk. Newer huggingface_hub versions
+        # raise httpx errors, which are not OSError. Anything else passes through,
+        # notably a cancel raised by the progress callback.
+        from_network_library = type(exc).__module__.startswith(("httpx", "httpcore", "huggingface_hub"))
+        if not isinstance(exc, OSError) and not from_network_library:
+            raise
+        raise RuntimeError(
+            f"הורדת המודל {model_name} נכשלה. ודא שיש חיבור לאינטרנט ומקום פנוי בדיסק ונסה שוב "
+            f"(ההורדה תמשיך מהמקום שבו נעצרה).\n({type(exc).__name__}: {exc})"
+        ) from exc
     finally:
         stop.set()
         if thread:

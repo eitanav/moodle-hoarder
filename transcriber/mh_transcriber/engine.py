@@ -32,12 +32,31 @@ RECOMMENDED_MODELS = [
 ]
 
 
+def _supported_cuda_compute_types() -> set[str]:
+    """Compute types the NVIDIA GPU supports; empty when there is no usable GPU."""
+
+    try:
+        import ctranslate2
+
+        if not ctranslate2.get_cuda_device_count():
+            return set()
+        return set(ctranslate2.get_supported_compute_types("cuda"))
+    except Exception:  # noqa: BLE001 - no GPU / no driver / broken install all mean "do not pick a GPU type"
+        return set()
+
+
 def _resolve_compute_type(device: Device, compute_type: ComputeType) -> str:
     if compute_type != "auto":
         return compute_type
     if device == "cpu":
         return "int8"
-    return "float16"
+    # float16 is refused by CTranslate2 on CPU and on older GPUs, so with
+    # device=auto it must only be chosen when the GPU really supports it.
+    supported = _supported_cuda_compute_types()
+    for candidate in ("float16", "int8_float16", "int8"):
+        if candidate in supported:
+            return candidate
+    return "int8" if device == "auto" else "float16"
 
 
 
@@ -110,6 +129,29 @@ def _explain_cuda_library_error(exc: Exception) -> RuntimeError | None:
         "2) Or switch Device to cpu in the GUI (slower, no GPU runtime needed); "
         "3) Make sure your NVIDIA GPU driver is up to date."
     )
+
+
+def _explain_model_error(exc: Exception) -> RuntimeError | None:
+    """Translate common model load/decode failures into what the user can change."""
+
+    translated = _explain_cuda_library_error(exc)
+    if translated:
+        return translated
+    lowered = str(exc).lower()
+    if "out of memory" in lowered:
+        hint = "נגמר הזיכרון של כרטיס המסך. בחר Compute=int8_float16, מודל קטן יותר (medium / small) או Device=cpu, ונסה שוב."
+    elif isinstance(exc, MemoryError) or "bad allocation" in lowered or "failed to allocate memory" in lowered:
+        hint = "אין מספיק זיכרון פנוי במחשב. סגור תוכנות אחרות או בחר מודל קטן יותר (small / base), ונסה שוב."
+    elif "compute type" in lowered and "support" in lowered:
+        hint = "סוג החישוב (Compute) שנבחר לא נתמך במחשב הזה. בחר Compute=auto, או Device=cpu עם Compute=int8, ונסה שוב."
+    elif "cuda" in lowered:
+        hint = (
+            "לא ניתן להשתמש בכרטיס מסך NVIDIA במחשב הזה. בחר Device=cpu ו-Compute=int8 (איטי יותר, אבל עובד בלי כרטיס מסך). "
+            "אם יש לך כרטיס NVIDIA — עדכן את הדרייבר שלו."
+        )
+    else:
+        return None
+    return RuntimeError(f"{hint}\n({type(exc).__name__}: {exc})")
 
 
 def _add_nvidia_pip_dll_directories(progress: ProgressCallback | None = None) -> list[str]:
@@ -194,10 +236,13 @@ def _load_whisper_model_with_heartbeat(
         while not stop.wait(30):
             elapsed_minutes = (time.monotonic() - started_at) / 60
             if progress:
-                progress(
-                    f"Still loading model {model_name} ({elapsed_minutes:0.1f} min elapsed). "
-                    "First run may be downloading; if this passes 10-15 min, try model=base/small once."
-                )
+                try:
+                    progress(
+                        f"Still loading model {model_name} ({elapsed_minutes:0.1f} min elapsed). "
+                        "First run may be downloading; if this passes 10-15 min, try model=base/small once."
+                    )
+                except Exception:  # noqa: BLE001 - a cancel raised here cannot reach the main thread
+                    return
 
     thread: threading.Thread | None = None
     if progress:
@@ -212,6 +257,19 @@ def _load_whisper_model_with_heartbeat(
         if progress:
             elapsed = time.monotonic() - started_at
             progress(f"Model load step finished after {elapsed:0.1f}s.")
+
+
+def _ensure_writable_dir(output_dir: Path) -> None:
+    """Fail before the long work, not after it, when results cannot be saved."""
+
+    probe = output_dir / f".mh-write-test-{os.getpid()}-{threading.get_ident()}"
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        probe.write_bytes(b"")
+        probe.unlink()
+    except OSError as exc:
+        raise RuntimeError(f"אי אפשר לשמור בתיקיית הפלט {output_dir} — בחר תיקייה אחרת ונסה שוב.\n({exc})") from exc
+
 
 def transcribe_file(
     *,
@@ -234,13 +292,14 @@ def transcribe_file(
     """
 
     input_path = Path(input_path).expanduser().resolve()
-    if not input_path.exists():
-        raise FileNotFoundError(input_path)
+    if not input_path.is_file():
+        raise FileNotFoundError(f"קובץ ההקלטה לא נמצא: {input_path}")
 
     output_dir = Path(output_dir or input_path.parent / "transcripts").expanduser().resolve()
-    resolved_compute = _resolve_compute_type(device, compute_type)
+    _ensure_writable_dir(output_dir)
 
-    with tempfile.TemporaryDirectory(prefix="mh-transcriber-") as tmp:
+    # A temp file held by antivirus must not discard a finished transcription.
+    with tempfile.TemporaryDirectory(prefix="mh-transcriber-", ignore_cleanup_errors=True) as tmp:
         transcription_input = input_path
         if preprocess_audio:
             transcription_input = prepare_audio_for_transcription(
@@ -255,10 +314,12 @@ def transcribe_file(
             progress(f"Checking/downloading model {model_name} before loading...")
         model_path = download_model(model_name, progress=progress)
 
+        if device in {"cuda", "auto"}:
+            _add_nvidia_pip_dll_directories(progress)
+        resolved_compute = _resolve_compute_type(device, compute_type)
         if progress:
             progress(f"Loading model {model_name} on {device} ({resolved_compute}) from local cache...")
         if device in {"cuda", "auto"}:
-            _add_nvidia_pip_dll_directories(progress)
             log_cuda_diagnostics(progress)
 
         if importlib.util.find_spec("faster_whisper") is None:
@@ -270,7 +331,15 @@ def transcribe_file(
                 f"Manual install for this Python: {sys.executable} -m pip install -r {requirements_path}"
             )
 
-        from faster_whisper import WhisperModel
+        try:
+            from faster_whisper import WhisperModel
+        except (ImportError, OSError) as exc:
+            raise RuntimeError(
+                "ספריות התמלול מותקנות אבל לא נטענות. סיבה נפוצה ב-Windows היא רכיב חסר של Microsoft — "
+                "התקן את Visual C++ Redistributable (x64) מ-https://aka.ms/vs/17/release/vc_redist.x64.exe ונסה שוב. "
+                "אם זה לא עזר, מחק את התיקייה transcriber\\.venv והרץ את setup_windows.bat.\n"
+                f"({type(exc).__name__}: {exc})"
+            ) from exc
 
         try:
             model = _load_whisper_model_with_heartbeat(
@@ -280,8 +349,8 @@ def transcribe_file(
                 compute_type=resolved_compute,
                 progress=progress,
             )
-        except Exception as exc:  # noqa: BLE001 - translate known CUDA library failures
-            translated = _explain_cuda_library_error(exc)
+        except Exception as exc:  # noqa: BLE001 - translate known failures
+            translated = _explain_model_error(exc)
             if translated:
                 raise translated from exc
             raise
@@ -315,8 +384,8 @@ def transcribe_file(
                 if progress:
                     percent = f" ({min(100.0, (segment.end / duration) * 100):0.1f}%)" if duration else ""
                     progress(f"Decoded {segment.start:0.1f}s–{segment.end:0.1f}s{percent}: {str(segment.text or '').strip()[:80]}")
-        except Exception as exc:  # noqa: BLE001 - translate known CUDA library failures
-            translated = _explain_cuda_library_error(exc)
+        except Exception as exc:  # noqa: BLE001 - translate known failures
+            translated = _explain_model_error(exc)
             if translated:
                 raise translated from exc
             raise

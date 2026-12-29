@@ -60,6 +60,8 @@ def _run_command(command: Sequence[str], timeout_seconds: float = 12.0) -> dict[
         )
     except FileNotFoundError:
         return {"available": False, "error": "command not found", "command": list(command)}
+    except OSError as exc:  # blocked or broken executable: the report must still be written
+        return {"available": False, "error": repr(exc), "command": list(command)}
     except subprocess.TimeoutExpired as exc:
         return {
             "available": True,
@@ -83,9 +85,12 @@ def _resolve_ffmpeg() -> str | None:
         return ffmpeg
     if importlib.util.find_spec("imageio_ffmpeg") is None:
         return None
-    import imageio_ffmpeg
+    try:
+        import imageio_ffmpeg
 
-    return imageio_ffmpeg.get_ffmpeg_exe()
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:  # noqa: BLE001 - the report must be written even with a broken ffmpeg install
+        return None
 
 
 def _file_info(path: Path | None) -> dict[str, Any] | None:

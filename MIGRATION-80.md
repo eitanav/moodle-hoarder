@@ -1,3 +1,5 @@
+> **בוצע ב־3.0.0.** ההורדה רצה במסמך offscreen ולא ב־service worker עצמו: ל־service worker אין `DOMParser`, ו־Chrome עוצר אותו אחרי 30 שניות בלי פעילות (מה שכתוב למטה על `DOMParser` ב־service worker לא נכון). המסמך נשאר לתיעוד.
+
 # ROADMAP #80 — Service Worker Downloads
 
 מסמך תכנון מפורט להעברת לוגיקת ההורדה מהפופאפ ל-background service worker. **לא בוצע בסשן v1.16.0 בגלל הסיכון לשבירת זרימת ההורדה הליבה — נדרשת ריצה עם המשתמש ער כדי לבדוק כל שלב.**

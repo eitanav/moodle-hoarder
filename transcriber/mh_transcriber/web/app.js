@@ -20,6 +20,8 @@ const STATUS_LABEL = {
   missing: 'חסר',
 };
 
+const SERVER_DOWN = 'אין קשר לתוכנת התמלול — ודא שחלון ה-CMD שלה עדיין פתוח, או הפעל אותה מחדש.';
+
 // --------------------------------------------------------------------------
 // utilities
 // --------------------------------------------------------------------------
@@ -29,7 +31,13 @@ async function api(method, url, body) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(url, opts);
+  let res;
+  try {
+    res = await fetch(url, opts);
+  } catch (e) {
+    toast(SERVER_DOWN);
+    return { ok: false, status: 0, data: { error: SERVER_DOWN } };
+  }
   let data = {};
   try { data = await res.json(); } catch (e) { /* no body */ }
   return { ok: res.ok, status: res.status, data };
@@ -41,7 +49,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), Math.max(2600, msg.length * 70));
 }
 
 function fmtSize(bytes) {
@@ -135,7 +143,8 @@ function renderSidebar() {
 function contentShapeKey() {
   const wh = selectedWarehouse();
   if (!wh) return 'none';
-  return `${wh.id}|${wh.files.map((f) => f.id).join(',')}`;
+  // The name and folder are captured by the header and its buttons.
+  return [wh.id, wh.name, wh.output_dir, ...wh.files.map((f) => f.id)].join('|');
 }
 
 function renderContent() {
@@ -234,7 +243,7 @@ function updateDynamic() {
     const buttons = [];
     if (f.status === 'done' && f.outputs) {
       for (const [fmt, path] of Object.entries(f.outputs)) {
-        buttons.push(`<a class="btn btn-sm" href="/api/download?path=${encodeURIComponent(path)}">${fmt.toUpperCase()} ⬇</a>`);
+        buttons.push(`<a class="btn btn-sm" download href="/api/download?path=${encodeURIComponent(path)}">${fmt.toUpperCase()} ⬇</a>`);
       }
     }
     if (f.status !== 'running') {
@@ -282,8 +291,7 @@ function wireContent(wh) {
   $('#wh-rename').addEventListener('click', () => renameWarehouse(wh));
   $('#wh-setdir').addEventListener('click', () => setWarehouseDir(wh));
   $('#wh-open').addEventListener('click', async () => {
-    const base = wh.output_dir || state.settings.output_dir || state.meta.default_output_dir;
-    await api('POST', '/api/open-folder', { path: base });
+    openFolder(wh.output_dir || state.settings.output_dir || state.meta.default_output_dir);
   });
 
   const dz = $('#dropzone');
@@ -304,10 +312,15 @@ function wireContent(wh) {
 // --------------------------------------------------------------------------
 // actions
 // --------------------------------------------------------------------------
+async function openFolder(path) {
+  const { status, data } = await api('POST', '/api/open-folder', { path });
+  if (status === 200 && !data.ok) toast('התיקייה עדיין לא קיימת — היא תיווצר בתמלול הראשון.');
+}
+
 async function createWarehouse() {
-  const name = (prompt('שם המחסן החדש:', `מחסן ${(state ? state.warehouses.length : 0) + 1}`) || '').trim();
-  if (name === null) return;
-  const { data } = await api('POST', '/api/warehouses', { name });
+  const answer = prompt('שם המחסן החדש:', `מחסן ${(state ? state.warehouses.length : 0) + 1}`);
+  if (answer === null) return;
+  const { data } = await api('POST', '/api/warehouses', { name: answer.trim() });
   if (data.warehouse) selectedId = data.warehouse.id;
 }
 
@@ -320,7 +333,8 @@ async function deleteWarehouse(id, name) {
 async function renameWarehouse(wh) {
   const name = (prompt('שם חדש למחסן:', wh.name) || '').trim();
   if (!name) return;
-  await api('POST', `/api/warehouses/${wh.id}/rename`, { name });
+  const { ok, data } = await api('POST', `/api/warehouses/${wh.id}/rename`, { name });
+  if (!ok) toast(data.error || 'שינוי השם נכשל');
 }
 
 async function setWarehouseDir(wh) {
@@ -343,7 +357,10 @@ async function uploadFiles(fileList) {
   const wh = selectedWarehouse();
   if (!wh) return;
   let okCount = 0;
-  for (const file of fileList) {
+  let failure = '';
+  // Copy: resetting the file input empties the live FileList while we upload.
+  for (const file of Array.from(fileList)) {
+    toast(`מעלה את ${file.name}…`);
     try {
       const res = await fetch(`/api/warehouses/${wh.id}/files`, {
         method: 'POST',
@@ -351,12 +368,13 @@ async function uploadFiles(fileList) {
         body: file,
       });
       if (res.ok) okCount++;
-      else toast(`העלאת ${file.name} נכשלה`);
+      else failure = `העלאת ${file.name} נכשלה: ${(await res.json().catch(() => ({}))).error || res.status}`;
     } catch (e) {
-      toast(`העלאת ${file.name} נכשלה`);
+      failure = `העלאת ${file.name} נכשלה: ${SERVER_DOWN}`;
     }
   }
-  if (okCount) toast(`נוספו ${okCount} קבצים`);
+  if (failure) toast(failure);
+  else if (okCount) toast(`נוספו ${okCount} קבצים`);
 }
 
 async function startWarehouse(id) {
@@ -412,8 +430,9 @@ async function saveSettings() {
     compute_type: $('#set-compute').value,
     formats,
   };
-  await api('POST', '/api/settings', patch);
-  Object.assign(state.settings, patch);
+  const { ok, data } = await api('POST', '/api/settings', patch);
+  if (!ok) { toast(data.error || 'שמירת ההגדרות נכשלה'); return; }
+  Object.assign(state.settings, data.settings || patch);
   closeSettings();
   toast('ההגדרות נשמרו');
 }
@@ -458,8 +477,10 @@ function wireStatic() {
     if (data.ok && data.path) $('#set-output-dir').value = data.path;
     else if (data.error) toast(data.error);
   });
-  $('#set-open-output').addEventListener('click', () =>
-    api('POST', '/api/open-folder', { path: $('#set-output-dir').value }));
+  $('#set-open-output').addEventListener('click', () => openFolder($('#set-output-dir').value));
+
+  // A file dropped outside the drop zone would replace this page in the tab.
+  ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (e) => e.preventDefault()));
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeSettings();
@@ -483,9 +504,11 @@ function connectSSE() {
 async function boot() {
   wireStatic();
   try {
-    const { data } = await api('GET', '/api/state');
-    state = data;
-    render();
+    const { ok, data } = await api('GET', '/api/state');
+    if (ok) {
+      state = data;
+      render();
+    }
   } catch (e) { /* SSE will populate */ }
   connectSSE();
 }
