@@ -1,0 +1,591 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1050" width="1600" height="1050">
+  <defs>
+    <style>
+      .b2-eyebrow { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; fill: #003C71; }
+      .b2-title { font-family: Arial, sans-serif; font-size: 24px; font-weight: 700; fill: #14181F; }
+      .b2-sub { font-family: Arial, sans-serif; font-size: 14px; font-weight: 400; fill: #4B5563; }
+      .b2-h3 { font-family: Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #14181F; }
+      .b2-body { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #1E293B; }
+      .b2-bold { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #14181F; }
+      .b2-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #5E6876; }
+      .b2-white { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+      .b2-d-text { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #F2F4F7; }
+      .b2-d-body { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #D1D6DF; }
+      .b2-d-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #9AA3B2; }
+    </style>
+    <filter id="b2-pop-shadow" x="-5%" y="-3%" width="110%" height="108%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.09"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1600" height="1050" fill="#F2F4F7"/>
+
+  <!-- Editorial Header -->
+  <text x="44" y="38" class="b2-eyebrow">BOARD 02 / 04  ·  CROSS-CAMPUS SHARED ARCHITECTURE (344px EXTENSION POPUP)</text>
+  <text x="44" y="66" class="b2-title">Matched Multi-Campus Themes — Light, Dark &amp; Hebrew RTL Comparison</text>
+  <text x="44" y="88" class="b2-sub">Identical 344px popup layout across all four themes · Fixed logo; swaps UI accent tokens via approved CSS detection or manual override</text>
+  <rect x="1220" y="32" width="336" height="32" rx="6" fill="#FFFFFF" stroke="#D5DCE4"/>
+  <text x="1388" y="53" text-anchor="middle" class="b2-bold">BGU &amp; TAU: Proposed · Unverified Live Theme</text>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 1: MOODLE BOOST (FALLBACK DEFAULT) · x = 44, w = 348            -->
+  <!-- ====================================================================== -->
+  <g transform="translate(44, 0)">
+    <!-- Palette Swatch Header -->
+    <text x="2" y="122" class="b2-h3">1. Moodle Original</text>
+    <rect x="236" y="106" width="110" height="22" rx="4" fill="#FFF1E4"/>
+    <text x="291" y="122" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B64C00">Fallback</text>
+    <rect x="2" y="134" width="22" height="18" rx="3" fill="#F98012"/>
+    <text x="30" y="148" class="b2-muted">#F98012</text>
+    <rect x="98" y="134" width="22" height="18" rx="3" fill="#963900"/>
+    <text x="126" y="148" class="b2-muted">#963900</text>
+    <rect x="196" y="134" width="22" height="18" rx="3" fill="#1A1A1A"/>
+    <rect x="224" y="134" width="22" height="18" rx="3" fill="#F98012"/>
+    <text x="252" y="148" class="b2-muted">Dark #F98012</text>
+
+    <!-- LIGHT MODE POPUP (344 x 448) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="164" width="344" height="448" rx="12" fill="#FFFFFF" stroke="#CFD8E3"/>
+    </g>
+    <!-- Popup Header -->
+    <g transform="translate(16, 178) scale(0.38)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="48" y="195" class="b2-h3">Moodle Hoarder</text>
+    <!-- Moon & Gear icons -->
+    <path d="M 294 185 A 6.5 6.5 0 1 0 302 195 A 5.2 5.2 0 1 1 294 185 Z" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <circle cx="324" cy="190" r="3" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <circle cx="324" cy="190" r="6.8" fill="none" stroke="#4B5563" stroke-width="1.6" stroke-dasharray="2.5 2.8"/>
+    <line x1="2" y1="214" x2="346" y2="214" stroke="#E5E9F0"/>
+
+    <!-- Campus Detection Strip -->
+    <rect x="2" y="215" width="344" height="36" fill="#FFF1E4"/>
+    <circle cx="20" cy="233" r="4" fill="#B64C00"/>
+    <text x="32" y="238" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#963900">Auto · Moodle Original</text>
+    <text x="332" y="238" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B64C00">Switch</text>
+    <line x1="2" y1="251" x2="346" y2="251" stroke="#F5D7BA"/>
+
+    <!-- Filter Row -->
+    <rect x="16" y="261" width="234" height="32" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <circle cx="31" cy="276" r="4.5" fill="none" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="34.5" y1="279.5" x2="38" y2="283" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="46" y="282" class="b2-muted">Filter 6 courses...</text>
+    <rect x="258" y="261" width="74" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="295" y="282" text-anchor="middle" class="b2-bold">All (3)</text>
+
+    <!-- Course Row 1 (Selected) -->
+    <rect x="16" y="303" width="316" height="52" rx="8" fill="#FFFAF4" stroke="#F4D2B5"/>
+    <rect x="26" y="319" width="18" height="18" rx="4" fill="#B64C00"/>
+    <path d="M 30 328 L 33.5 331.5 L 40 324.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="325" class="b2-bold">CS-204 Algorithms</text>
+    <text x="54" y="344" class="b2-muted">24 permitted · 184 MB</text>
+    <rect x="266" y="317" width="56" height="22" rx="4" fill="#E8F7EE"/>
+    <text x="294" y="333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">Ready</text>
+
+    <!-- Course Row 2 (Selected, Syncing) -->
+    <rect x="16" y="361" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#D8DEE6"/>
+    <rect x="26" y="375" width="18" height="18" rx="4" fill="#B64C00"/>
+    <path d="M 30 384 L 33.5 387.5 L 40 380.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="381" class="b2-bold">STAT-118 Probability</text>
+    <text x="322" y="381" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B64C00">64%</text>
+    <text x="54" y="399" class="b2-muted">18 files · Syncing</text>
+    <rect x="54" y="406" width="268" height="4" rx="2" fill="#E2E8F0"/>
+    <rect x="54" y="406" width="172" height="4" rx="2" fill="#B64C00"/>
+
+    <!-- Course Row 3 (Unselected, 2 restricted) -->
+    <rect x="16" y="423" width="316" height="52" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="26" y="439" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="54" y="445" class="b2-bold">HIST-210 Modern Europe</text>
+    <text x="54" y="464" class="b2-muted">31 files · 2 restricted</text>
+
+    <!-- Active Resumable Job Card -->
+    <rect x="16" y="485" width="316" height="62" rx="8" fill="#F6F8FA" stroke="#D8DEE6"/>
+    <text x="28" y="505" class="b2-bold">Active Job · 12 / 19 files</text>
+    <text x="320" y="505" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B64C00">63%</text>
+    <rect x="28" y="514" width="292" height="7" rx="3.5" fill="#DCE3EC"/>
+    <rect x="28" y="514" width="184" height="7" rx="3.5" fill="#B64C00"/>
+    <text x="28" y="538" class="b2-muted">Resumable · Privacy-clean</text>
+    <text x="320" y="538" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B64C00">Pause</text>
+
+    <!-- Footer Actions -->
+    <rect x="16" y="559" width="222" height="38" rx="8" fill="#B64C00"/>
+    <text x="127" y="583" text-anchor="middle" class="b2-white">Download Selected (2)</text>
+    <rect x="248" y="559" width="84" height="38" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="290" y="583" text-anchor="middle" class="b2-bold">Index</text>
+
+    <!-- DARK MODE POPUP (344 x 362) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="632" width="344" height="362" rx="12" fill="#1A1A1A" stroke="#30363D"/>
+    </g>
+    <g transform="translate(16, 645) scale(0.36)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="46" y="661" class="b2-d-text">Moodle Hoarder</text>
+    <rect x="268" y="645" width="64" height="22" rx="4" fill="#272727" stroke="#363D47"/>
+    <text x="300" y="661" text-anchor="middle" class="b2-d-muted">Dark</text>
+    <line x1="2" y1="678" x2="346" y2="678" stroke="#2D333B"/>
+
+    <rect x="2" y="679" width="344" height="34" fill="#302217"/>
+    <circle cx="20" cy="696" r="4" fill="#F98012"/>
+    <text x="32" y="701" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#FFB675">Auto · Moodle Original Dark</text>
+    <text x="332" y="701" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F98012">Switch</text>
+
+    <!-- Dark Course Rows -->
+    <rect x="16" y="723" width="316" height="52" rx="8" fill="#2B2724" stroke="#74451F"/>
+    <rect x="26" y="739" width="18" height="18" rx="4" fill="#F98012"/>
+    <path d="M 30 748 L 33.5 751.5 L 40 744.5" fill="none" stroke="#282828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="745" class="b2-d-text">CS-204 Algorithms</text>
+    <text x="54" y="764" class="b2-d-muted">24 permitted · 184 MB</text>
+    <rect x="266" y="737" width="56" height="22" rx="4" fill="#142E20"/>
+    <text x="294" y="753" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#6EE7A0">Ready</text>
+
+    <rect x="16" y="783" width="316" height="56" rx="8" fill="#1D222A" stroke="#30363D"/>
+    <rect x="26" y="797" width="18" height="18" rx="4" fill="#F98012"/>
+    <path d="M 30 806 L 33.5 809.5 L 40 802.5" fill="none" stroke="#282828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="803" class="b2-d-text">STAT-118 Probability</text>
+    <text x="322" y="803" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F98012">64%</text>
+    <text x="54" y="821" class="b2-d-muted">18 files · Syncing</text>
+    <rect x="54" y="828" width="268" height="4" rx="2" fill="#30363D"/>
+    <rect x="54" y="828" width="172" height="4" rx="2" fill="#F98012"/>
+
+    <!-- Dark Active Job Card -->
+    <rect x="16" y="849" width="316" height="68" rx="8" fill="#272727" stroke="#30363D"/>
+    <text x="28" y="871" class="b2-d-text">Active Job · 12 / 19 files</text>
+    <text x="320" y="871" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F98012">63%</text>
+    <rect x="28" y="881" width="292" height="7" rx="3.5" fill="#323944"/>
+    <rect x="28" y="881" width="184" height="7" rx="3.5" fill="#F98012"/>
+    <text x="28" y="906" class="b2-d-muted">Resumable · Privacy-clean</text>
+    <text x="320" y="906" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F98012">Pause</text>
+
+    <!-- Dark Footer Actions -->
+    <rect x="16" y="932" width="222" height="42" rx="8" fill="#F98012"/>
+    <text x="127" y="958" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#282828">Download Selected (2)</text>
+    <rect x="248" y="932" width="84" height="42" rx="8" fill="#272727" stroke="#3B434E"/>
+    <text x="290" y="958" text-anchor="middle" class="b2-d-text">Index</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 2: ARIEL UNIVERSITY (v2 HERITAGE · HEBREW RTL) · x = 432        -->
+  <!-- ====================================================================== -->
+  <g transform="translate(432, 0)">
+    <!-- Palette Swatch Header -->
+    <text x="2" y="122" class="b2-h3">2. Ariel University</text>
+    <rect x="206" y="106" width="140" height="22" rx="4" fill="#EAF2FE"/>
+    <text x="276" y="122" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">v2 Blue · RTL</text>
+    <rect x="2" y="134" width="22" height="18" rx="3" fill="#003C71"/>
+    <text x="30" y="148" class="b2-muted">#003C71</text>
+    <rect x="98" y="134" width="22" height="18" rx="3" fill="#0E72ED"/>
+    <text x="126" y="148" class="b2-muted">#0E72ED</text>
+    <rect x="196" y="134" width="22" height="18" rx="3" fill="#1A1A1A"/>
+    <rect x="224" y="134" width="22" height="18" rx="3" fill="#5EA4FF"/>
+    <text x="252" y="148" class="b2-muted">Dark #1A1A1A</text>
+
+    <!-- LIGHT MODE POPUP — HEBREW RTL MIRRORED (344 x 448) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="164" width="344" height="448" rx="12" fill="#FFFFFF" stroke="#0E72ED" stroke-width="1.2"/>
+    </g>
+    <!-- Mirrored Header: Brand on RIGHT, controls on LEFT -->
+    <g transform="translate(308, 178) scale(0.38)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="298" y="195" text-anchor="end" class="b2-h3">Moodle Hoarder</text>
+    <!-- Controls on LEFT -->
+    <circle cx="24" cy="190" r="3" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <circle cx="24" cy="190" r="6.8" fill="none" stroke="#4B5563" stroke-width="1.6" stroke-dasharray="2.5 2.8"/>
+    <path d="M 48 185 A 6.5 6.5 0 1 0 56 195 A 5.2 5.2 0 1 1 48 185 Z" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <line x1="2" y1="214" x2="346" y2="214" stroke="#E5E9F0"/>
+
+    <!-- RTL Campus Detection Strip -->
+    <rect x="2" y="215" width="344" height="36" fill="#EAF2FE"/>
+    <circle cx="328" cy="233" r="4" fill="#0E72ED"/>
+    <text x="316" y="238" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">זיהוי אוטומטי · אריאל</text>
+    <text x="16" y="238" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0E72ED">החלף</text>
+    <line x1="2" y1="251" x2="346" y2="251" stroke="#CFE1FC"/>
+
+    <!-- RTL Filter Row -->
+    <rect x="16" y="261" width="74" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="53" y="282" text-anchor="middle" class="b2-bold">הכל (3)</text>
+    <rect x="98" y="261" width="234" height="32" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <circle cx="316" cy="276" r="4.5" fill="none" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="319.5" y1="279.5" x2="323" y2="283" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="302" y="282" text-anchor="end" class="b2-muted">סינון 6 קורסים...</text>
+
+    <!-- RTL Course Row 1 (Selected, Checkbox on RIGHT) -->
+    <rect x="16" y="303" width="316" height="52" rx="8" fill="#F4F9FF" stroke="#B4D3FA"/>
+    <rect x="304" y="319" width="18" height="18" rx="4" fill="#0E72ED"/>
+    <path d="M 308 328 L 311.5 331.5 L 318 324.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="294" y="325" text-anchor="end" class="b2-bold">אלגוריתמים ומבני נתונים</text>
+    <text x="294" y="344" text-anchor="end" class="b2-muted">24 קבצים מורשים</text>
+    <rect x="26" y="317" width="56" height="22" rx="4" fill="#E8F7EE"/>
+    <text x="54" y="333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">מוכן</text>
+
+    <!-- RTL Course Row 2 (Selected, RTL Progress fills RIGHT to LEFT) -->
+    <rect x="16" y="361" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#D8DEE6"/>
+    <rect x="304" y="375" width="18" height="18" rx="4" fill="#0E72ED"/>
+    <path d="M 308 384 L 311.5 387.5 L 318 380.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="294" y="381" text-anchor="end" class="b2-bold">הסתברות וסטטיסטיקה א׳</text>
+    <text x="26" y="381" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0E72ED">64%</text>
+    <text x="294" y="399" text-anchor="end" class="b2-muted">18 קבצים · בסנכרון</text>
+    <rect x="26" y="406" width="268" height="4" rx="2" fill="#E2E8F0"/>
+    <rect x="122" y="406" width="172" height="4" rx="2" fill="#0E72ED"/>
+
+    <!-- RTL Course Row 3 (Unselected) -->
+    <rect x="16" y="423" width="316" height="52" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="304" y="439" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="294" y="445" text-anchor="end" class="b2-bold">מבוא למערכות הפעלה</text>
+    <text x="294" y="464" text-anchor="end" class="b2-muted">31 קבצים · 2 מוגנים</text>
+
+    <!-- RTL Active Job Card -->
+    <rect x="16" y="485" width="316" height="62" rx="8" fill="#F6F8FA" stroke="#D8DEE6"/>
+    <text x="320" y="505" text-anchor="end" class="b2-bold">משימה פעילה · ⁦12 / 19⁩</text>
+    <text x="28" y="505" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">63%</text>
+    <rect x="28" y="514" width="292" height="7" rx="3.5" fill="#DCE3EC"/>
+    <rect x="136" y="514" width="184" height="7" rx="3.5" fill="#003C71"/>
+    <text x="320" y="538" text-anchor="end" class="b2-muted">ניתן להמשך · נקי מפרטיות</text>
+    <text x="28" y="538" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0E72ED">השהה</text>
+
+    <!-- RTL Footer Actions (Primary on RIGHT, Secondary on LEFT) -->
+    <rect x="16" y="559" width="84" height="38" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="58" y="583" text-anchor="middle" class="b2-bold">אינדקס</text>
+    <rect x="110" y="559" width="222" height="38" rx="8" fill="#003C71"/>
+    <text x="221" y="583" text-anchor="middle" class="b2-white">הורדת נבחרים (2)</text>
+
+    <!-- DARK MODE POPUP — ARIEL v2 #1A1A1A HEBREW RTL (344 x 362) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="632" width="344" height="362" rx="12" fill="#1A1A1A" stroke="#33363B"/>
+    </g>
+    <g transform="translate(308, 645) scale(0.36)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="298" y="661" text-anchor="end" class="b2-d-text">Moodle Hoarder</text>
+    <rect x="16" y="645" width="64" height="22" rx="4" fill="#26282C" stroke="#3B3E45"/>
+    <text x="48" y="661" text-anchor="middle" class="b2-d-muted">כהה</text>
+    <line x1="2" y1="678" x2="346" y2="678" stroke="#2D3035"/>
+
+    <rect x="2" y="679" width="344" height="34" fill="#172438"/>
+    <circle cx="328" cy="696" r="4" fill="#5EA4FF"/>
+    <text x="316" y="701" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9BC5FF">אוטומטי · אריאל כהה</text>
+    <text x="16" y="701" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#5EA4FF">החלף</text>
+
+    <!-- Dark RTL Course Rows -->
+    <rect x="16" y="723" width="316" height="52" rx="8" fill="#222730" stroke="#2B4C7E"/>
+    <rect x="304" y="739" width="18" height="18" rx="4" fill="#5EA4FF"/>
+    <path d="M 308 748 L 311.5 751.5 L 318 744.5" fill="none" stroke="#0B1929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="294" y="745" text-anchor="end" class="b2-d-text">אלגוריתמים ומבני נתונים</text>
+    <text x="294" y="764" text-anchor="end" class="b2-d-muted">24 קבצים מורשים</text>
+    <rect x="26" y="737" width="56" height="22" rx="4" fill="#142E20"/>
+    <text x="54" y="753" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#6EE7A0">מוכן</text>
+
+    <rect x="16" y="783" width="316" height="56" rx="8" fill="#232528" stroke="#34373D"/>
+    <rect x="304" y="797" width="18" height="18" rx="4" fill="#5EA4FF"/>
+    <path d="M 308 806 L 311.5 809.5 L 318 802.5" fill="none" stroke="#0B1929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="294" y="803" text-anchor="end" class="b2-d-text">הסתברות וסטטיסטיקה א׳</text>
+    <text x="26" y="803" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#5EA4FF">64%</text>
+    <text x="294" y="821" text-anchor="end" class="b2-d-muted">18 קבצים · בסנכרון</text>
+    <rect x="26" y="828" width="268" height="4" rx="2" fill="#34383F"/>
+    <rect x="122" y="828" width="172" height="4" rx="2" fill="#5EA4FF"/>
+
+    <!-- Dark RTL Active Job -->
+    <rect x="16" y="849" width="316" height="68" rx="8" fill="#24262A" stroke="#35383E"/>
+    <text x="320" y="871" text-anchor="end" class="b2-d-text">משימה פעילה · ⁦12 / 19⁩</text>
+    <text x="28" y="871" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#5EA4FF">63%</text>
+    <rect x="28" y="881" width="292" height="7" rx="3.5" fill="#353942"/>
+    <rect x="136" y="881" width="184" height="7" rx="3.5" fill="#5EA4FF"/>
+    <text x="320" y="906" text-anchor="end" class="b2-d-muted">ניתן להמשך · נקי מפרטיות</text>
+    <text x="28" y="906" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#5EA4FF">השהה</text>
+
+    <!-- Dark RTL Footer Actions -->
+    <rect x="16" y="932" width="84" height="42" rx="8" fill="#25282C" stroke="#3D414A"/>
+    <text x="58" y="958" text-anchor="middle" class="b2-d-text">אינדקס</text>
+    <rect x="110" y="932" width="222" height="42" rx="8" fill="#5EA4FF"/>
+    <text x="221" y="958" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0B1929">הורדת נבחרים (2)</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 3: BGU PROPOSED (UNVERIFIED LIVE THEME) · x = 820               -->
+  <!-- ====================================================================== -->
+  <g transform="translate(820, 0)">
+    <!-- Palette Swatch Header -->
+    <text x="2" y="122" class="b2-h3">3. BGU (Proposed)</text>
+    <rect x="218" y="106" width="128" height="22" rx="4" fill="#FDF1EA"/>
+    <text x="282" y="122" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9B3B00">Unverified</text>
+    <rect x="2" y="134" width="22" height="18" rx="3" fill="#9B3B00"/>
+    <text x="30" y="148" class="b2-muted">#9B3B00</text>
+    <rect x="98" y="134" width="22" height="18" rx="3" fill="#732B00"/>
+    <text x="126" y="148" class="b2-muted">#732B00</text>
+    <rect x="196" y="134" width="22" height="18" rx="3" fill="#1B1918"/>
+    <rect x="224" y="134" width="22" height="18" rx="3" fill="#F09252"/>
+    <text x="252" y="148" class="b2-muted">Dark #F09252</text>
+
+    <!-- LIGHT MODE POPUP (344 x 448) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="164" width="344" height="448" rx="12" fill="#FFFFFF" stroke="#CFD8E3"/>
+    </g>
+    <g transform="translate(16, 178) scale(0.38)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="48" y="195" class="b2-h3">Moodle Hoarder</text>
+    <path d="M 294 185 A 6.5 6.5 0 1 0 302 195 A 5.2 5.2 0 1 1 294 185 Z" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <circle cx="324" cy="190" r="3" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <circle cx="324" cy="190" r="6.8" fill="none" stroke="#4B5563" stroke-width="1.6" stroke-dasharray="2.5 2.8"/>
+    <line x1="2" y1="214" x2="346" y2="214" stroke="#E5E9F0"/>
+
+    <rect x="2" y="215" width="344" height="36" fill="#FDF1EA"/>
+    <circle cx="20" cy="233" r="4" fill="#9B3B00"/>
+    <text x="32" y="238" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#732B00">Manual · BGU Proposed</text>
+    <text x="332" y="238" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9B3B00">Switch</text>
+    <line x1="2" y1="251" x2="346" y2="251" stroke="#F4D8C6"/>
+
+    <rect x="16" y="261" width="234" height="32" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <circle cx="31" cy="276" r="4.5" fill="none" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="34.5" y1="279.5" x2="38" y2="283" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="46" y="282" class="b2-muted">Filter 6 courses...</text>
+    <rect x="258" y="261" width="74" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="295" y="282" text-anchor="middle" class="b2-bold">All (3)</text>
+
+    <rect x="16" y="303" width="316" height="52" rx="8" fill="#FFF9F5" stroke="#EBC4AC"/>
+    <rect x="26" y="319" width="18" height="18" rx="4" fill="#9B3B00"/>
+    <path d="M 30 328 L 33.5 331.5 L 40 324.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="325" class="b2-bold">EE-312 Signal Proc.</text>
+    <text x="54" y="344" class="b2-muted">24 permitted · 184 MB</text>
+    <rect x="266" y="317" width="56" height="22" rx="4" fill="#E8F7EE"/>
+    <text x="294" y="333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">Ready</text>
+
+    <rect x="16" y="361" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#D8DEE6"/>
+    <rect x="26" y="375" width="18" height="18" rx="4" fill="#9B3B00"/>
+    <path d="M 30 384 L 33.5 387.5 L 40 380.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="381" class="b2-bold">BIO-205 Genomics</text>
+    <text x="322" y="381" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9B3B00">64%</text>
+    <text x="54" y="399" class="b2-muted">18 files · Syncing</text>
+    <rect x="54" y="406" width="268" height="4" rx="2" fill="#E2E8F0"/>
+    <rect x="54" y="406" width="172" height="4" rx="2" fill="#9B3B00"/>
+
+    <rect x="16" y="423" width="316" height="52" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="26" y="439" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="54" y="445" class="b2-bold">MATH-202 Linear Alg.</text>
+    <text x="54" y="464" class="b2-muted">31 files · 2 restricted</text>
+
+    <rect x="16" y="485" width="316" height="62" rx="8" fill="#F6F8FA" stroke="#D8DEE6"/>
+    <text x="28" y="505" class="b2-bold">Active Job · 12 / 19 files</text>
+    <text x="320" y="505" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9B3B00">63%</text>
+    <rect x="28" y="514" width="292" height="7" rx="3.5" fill="#E5DCD6"/>
+    <rect x="28" y="514" width="184" height="7" rx="3.5" fill="#9B3B00"/>
+    <text x="28" y="538" class="b2-muted">Resumable · Privacy-clean</text>
+    <text x="320" y="538" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9B3B00">Pause</text>
+
+    <rect x="16" y="559" width="222" height="38" rx="8" fill="#9B3B00"/>
+    <text x="127" y="583" text-anchor="middle" class="b2-white">Download Selected (2)</text>
+    <rect x="248" y="559" width="84" height="38" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="290" y="583" text-anchor="middle" class="b2-bold">Index</text>
+
+    <!-- DARK MODE POPUP (344 x 362) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="632" width="344" height="362" rx="12" fill="#1B1918" stroke="#36312E"/>
+    </g>
+    <g transform="translate(16, 645) scale(0.36)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="46" y="661" class="b2-d-text">Moodle Hoarder</text>
+    <rect x="268" y="645" width="64" height="22" rx="4" fill="#272321" stroke="#403A36"/>
+    <text x="300" y="661" text-anchor="middle" class="b2-d-muted">Dark</text>
+    <line x1="2" y1="678" x2="346" y2="678" stroke="#312C29"/>
+
+    <rect x="2" y="679" width="344" height="34" fill="#2D1E14"/>
+    <circle cx="20" cy="696" r="4" fill="#F09252"/>
+    <text x="32" y="701" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F6B586">Manual · BGU Dark</text>
+    <text x="332" y="701" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F09252">Switch</text>
+
+    <rect x="16" y="723" width="316" height="52" rx="8" fill="#27221F" stroke="#6B3C1E"/>
+    <rect x="26" y="739" width="18" height="18" rx="4" fill="#F09252"/>
+    <path d="M 30 748 L 33.5 751.5 L 40 744.5" fill="none" stroke="#1E1109" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="745" class="b2-d-text">EE-312 Signal Proc.</text>
+    <text x="54" y="764" class="b2-d-muted">24 permitted · 184 MB</text>
+    <rect x="266" y="737" width="56" height="22" rx="4" fill="#142E20"/>
+    <text x="294" y="753" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#6EE7A0">Ready</text>
+
+    <rect x="16" y="783" width="316" height="56" rx="8" fill="#242120" stroke="#3A3431"/>
+    <rect x="26" y="797" width="18" height="18" rx="4" fill="#F09252"/>
+    <path d="M 30 806 L 33.5 809.5 L 40 802.5" fill="none" stroke="#1E1109" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="803" class="b2-d-text">BIO-205 Genomics</text>
+    <text x="322" y="803" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F09252">64%</text>
+    <text x="54" y="821" class="b2-d-muted">18 files · Syncing</text>
+    <rect x="54" y="828" width="268" height="4" rx="2" fill="#3B3532"/>
+    <rect x="54" y="828" width="172" height="4" rx="2" fill="#F09252"/>
+
+    <rect x="16" y="849" width="316" height="68" rx="8" fill="#262321" stroke="#3A3431"/>
+    <text x="28" y="871" class="b2-d-text">Active Job · 12 / 19 files</text>
+    <text x="320" y="871" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F09252">63%</text>
+    <rect x="28" y="881" width="292" height="7" rx="3.5" fill="#3B3532"/>
+    <rect x="28" y="881" width="184" height="7" rx="3.5" fill="#F09252"/>
+    <text x="28" y="906" class="b2-d-muted">Resumable · Privacy-clean</text>
+    <text x="320" y="906" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F09252">Pause</text>
+
+    <rect x="16" y="932" width="222" height="42" rx="8" fill="#F09252"/>
+    <text x="127" y="958" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#1E1109">Download Selected (2)</text>
+    <rect x="248" y="932" width="84" height="42" rx="8" fill="#272321" stroke="#423C38"/>
+    <text x="290" y="958" text-anchor="middle" class="b2-d-text">Index</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 4: TEL AVIV UNIV. PROPOSED (UNVERIFIED NEUTRAL) · x = 1208      -->
+  <!-- ====================================================================== -->
+  <g transform="translate(1208, 0)">
+    <!-- Palette Swatch Header -->
+    <text x="2" y="122" class="b2-h3">4. TAU (Proposed)</text>
+    <rect x="218" y="106" width="128" height="22" rx="4" fill="#ECEEF1"/>
+    <text x="282" y="122" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#343434">Unverified</text>
+    <rect x="2" y="134" width="22" height="18" rx="3" fill="#343434"/>
+    <text x="30" y="148" class="b2-muted">#343434</text>
+    <rect x="98" y="134" width="22" height="18" rx="3" fill="#525252"/>
+    <text x="126" y="148" class="b2-muted">#525252</text>
+    <rect x="196" y="134" width="22" height="18" rx="3" fill="#171717"/>
+    <rect x="224" y="134" width="22" height="18" rx="3" fill="#DCDFE4"/>
+    <text x="252" y="148" class="b2-muted">Dark #DCDFE4</text>
+
+    <!-- LIGHT MODE POPUP (344 x 448) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="164" width="344" height="448" rx="12" fill="#FFFFFF" stroke="#CFD8E3"/>
+    </g>
+    <g transform="translate(16, 178) scale(0.38)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="48" y="195" class="b2-h3">Moodle Hoarder</text>
+    <path d="M 294 185 A 6.5 6.5 0 1 0 302 195 A 5.2 5.2 0 1 1 294 185 Z" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <circle cx="324" cy="190" r="3" fill="none" stroke="#4B5563" stroke-width="1.6"/>
+    <circle cx="324" cy="190" r="6.8" fill="none" stroke="#4B5563" stroke-width="1.6" stroke-dasharray="2.5 2.8"/>
+    <line x1="2" y1="214" x2="346" y2="214" stroke="#E5E9F0"/>
+
+    <rect x="2" y="215" width="344" height="36" fill="#F1F2F4"/>
+    <circle cx="20" cy="233" r="4" fill="#343434"/>
+    <text x="32" y="238" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#222222">Auto (CSS) · TAU Proposed</text>
+    <text x="332" y="238" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#343434">Switch</text>
+    <line x1="2" y1="251" x2="346" y2="251" stroke="#DCDFE4"/>
+
+    <rect x="16" y="261" width="234" height="32" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <circle cx="31" cy="276" r="4.5" fill="none" stroke="#64748B" stroke-width="1.5"/>
+    <line x1="34.5" y1="279.5" x2="38" y2="283" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="46" y="282" class="b2-muted">Filter 6 courses...</text>
+    <rect x="258" y="261" width="74" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="295" y="282" text-anchor="middle" class="b2-bold">All (3)</text>
+
+    <rect x="16" y="303" width="316" height="52" rx="8" fill="#F7F7F8" stroke="#C7CBD1"/>
+    <rect x="26" y="319" width="18" height="18" rx="4" fill="#343434"/>
+    <path d="M 30 328 L 33.5 331.5 L 40 324.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="325" class="b2-bold">CS-309 Software Eng.</text>
+    <text x="54" y="344" class="b2-muted">24 permitted · 184 MB</text>
+    <rect x="266" y="317" width="56" height="22" rx="4" fill="#E8F7EE"/>
+    <text x="294" y="333" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">Ready</text>
+
+    <rect x="16" y="361" width="316" height="56" rx="8" fill="#FFFFFF" stroke="#D8DEE6"/>
+    <rect x="26" y="375" width="18" height="18" rx="4" fill="#343434"/>
+    <path d="M 30 384 L 33.5 387.5 L 40 380.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="381" class="b2-bold">ECON-104 Macroecon.</text>
+    <text x="322" y="381" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#343434">64%</text>
+    <text x="54" y="399" class="b2-muted">18 files · Syncing</text>
+    <rect x="54" y="406" width="268" height="4" rx="2" fill="#E2E4E8"/>
+    <rect x="54" y="406" width="172" height="4" rx="2" fill="#343434"/>
+
+    <rect x="16" y="423" width="316" height="52" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="26" y="439" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="54" y="445" class="b2-bold">LAW-215 Cyber Law</text>
+    <text x="54" y="464" class="b2-muted">31 files · 2 restricted</text>
+
+    <rect x="16" y="485" width="316" height="62" rx="8" fill="#F6F8FA" stroke="#D8DEE6"/>
+    <text x="28" y="505" class="b2-bold">Active Job · 12 / 19 files</text>
+    <text x="320" y="505" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#343434">63%</text>
+    <rect x="28" y="514" width="292" height="7" rx="3.5" fill="#DCDFE4"/>
+    <rect x="28" y="514" width="184" height="7" rx="3.5" fill="#343434"/>
+    <text x="28" y="538" class="b2-muted">Resumable · Privacy-clean</text>
+    <text x="320" y="538" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#343434">Pause</text>
+
+    <rect x="16" y="559" width="222" height="38" rx="8" fill="#343434"/>
+    <text x="127" y="583" text-anchor="middle" class="b2-white">Download Selected (2)</text>
+    <rect x="248" y="559" width="84" height="38" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="290" y="583" text-anchor="middle" class="b2-bold">Index</text>
+
+    <!-- DARK MODE POPUP (344 x 362) -->
+    <g filter="url(#b2-pop-shadow)">
+      <rect x="2" y="632" width="344" height="362" rx="12" fill="#171717" stroke="#333333"/>
+    </g>
+    <g transform="translate(16, 645) scale(0.36)">
+      <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+      <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="55" cy="37" r="3" fill="#F98012"/>
+      <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+      <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="46" y="661" class="b2-d-text">Moodle Hoarder</text>
+    <rect x="268" y="645" width="64" height="22" rx="4" fill="#252525" stroke="#3E3E3E"/>
+    <text x="300" y="661" text-anchor="middle" class="b2-d-muted">Dark</text>
+    <line x1="2" y1="678" x2="346" y2="678" stroke="#2C2C2C"/>
+
+    <rect x="2" y="679" width="344" height="34" fill="#242424"/>
+    <circle cx="20" cy="696" r="4" fill="#DCDFE4"/>
+    <text x="32" y="701" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#E5E7EB">Auto (CSS) · TAU Dark</text>
+    <text x="332" y="701" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#DCDFE4">Switch</text>
+
+    <rect x="16" y="723" width="316" height="52" rx="8" fill="#222222" stroke="#4D4D4D"/>
+    <rect x="26" y="739" width="18" height="18" rx="4" fill="#DCDFE4"/>
+    <path d="M 30 748 L 33.5 751.5 L 40 744.5" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="745" class="b2-d-text">CS-309 Software Eng.</text>
+    <text x="54" y="764" class="b2-d-muted">24 permitted · 184 MB</text>
+    <rect x="266" y="737" width="56" height="22" rx="4" fill="#142E20"/>
+    <text x="294" y="753" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#6EE7A0">Ready</text>
+
+    <rect x="16" y="783" width="316" height="56" rx="8" fill="#202020" stroke="#363636"/>
+    <rect x="26" y="797" width="18" height="18" rx="4" fill="#DCDFE4"/>
+    <path d="M 30 806 L 33.5 809.5 L 40 802.5" fill="none" stroke="#171717" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="54" y="803" class="b2-d-text">ECON-104 Macroecon.</text>
+    <text x="322" y="803" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#DCDFE4">64%</text>
+    <text x="54" y="821" class="b2-d-muted">18 files · Syncing</text>
+    <rect x="54" y="828" width="268" height="4" rx="2" fill="#363636"/>
+    <rect x="54" y="828" width="172" height="4" rx="2" fill="#DCDFE4"/>
+
+    <rect x="16" y="849" width="316" height="68" rx="8" fill="#222222" stroke="#383838"/>
+    <text x="28" y="871" class="b2-d-text">Active Job · 12 / 19 files</text>
+    <text x="320" y="871" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#DCDFE4">63%</text>
+    <rect x="28" y="881" width="292" height="7" rx="3.5" fill="#383838"/>
+    <rect x="28" y="881" width="184" height="7" rx="3.5" fill="#DCDFE4"/>
+    <text x="28" y="906" class="b2-d-muted">Resumable · Privacy-clean</text>
+    <text x="320" y="906" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#DCDFE4">Pause</text>
+
+    <rect x="16" y="932" width="222" height="42" rx="8" fill="#E2E4E8"/>
+    <text x="127" y="958" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#171717">Download Selected (2)</text>
+    <rect x="248" y="932" width="84" height="42" rx="8" fill="#242424" stroke="#3E3E3E"/>
+    <text x="290" y="958" text-anchor="middle" class="b2-d-text">Index</text>
+  </g>
+
+  <!-- Footer -->
+  <line x1="44" y1="1010" x2="1556" y2="1010" stroke="#D5DCE4"/>
+  <text x="44" y="1032" class="b2-muted">Independent extension · No official university affiliation · Respects all course download restrictions &amp; new campuses require narrowly scoped permission</text>
+  <text x="1556" y="1032" text-anchor="end" class="b2-bold">Board 02 of 04</text>
+</svg>

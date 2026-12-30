@@ -1,0 +1,477 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1000" width="1440" height="1000">
+  <defs>
+    <style>
+      .b1-sans { font-family: Arial, sans-serif; }
+      .b1-eyebrow { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1.1px; fill: #282828; }
+      .b1-title { font-family: Arial, sans-serif; font-size: 26px; font-weight: 700; fill: #14181F; }
+      .b1-sub { font-family: Arial, sans-serif; font-size: 14px; font-weight: 400; fill: #4B5563; }
+      .b1-h2 { font-family: Arial, sans-serif; font-size: 17px; font-weight: 700; fill: #14181F; }
+      .b1-sec { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.7px; fill: #282828; }
+      .b1-body { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #334155; }
+      .b1-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #5E6876; }
+      .b1-bold { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #14181F; }
+      .b1-white { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+      .b1-dark-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #B0B8C4; }
+    </style>
+    <filter id="b1-shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1440" height="1000" fill="#F4F6F8"/>
+
+  <!-- Editorial Header -->
+  <text x="48" y="42" class="b1-eyebrow">BOARD 01 / 04  ·  BRAND IDENTITY EXPLORATION</text>
+  <text x="48" y="74" class="b1-title">Moodle Hoarder v3 — Universal Moodle-Orange Archive Marks</text>
+  <text x="48" y="98" class="b1-sub">Three original vector concepts replacing v3's purple/pink acorn · Tested at exact 16/32/48/128px on light &amp; dark Chrome toolbars</text>
+
+  <rect x="1088" y="34" width="304" height="32" rx="6" fill="#FFFFFF" stroke="#D5DCE4"/>
+  <circle cx="1106" cy="50" r="4.5" fill="#F98012"/>
+  <text x="1120" y="55" class="b1-bold">Independent Extension · Not Affiliated</text>
+  <text x="1392" y="94" text-anchor="end" class="b1-muted">Visual Design Proposal · Zero Lettering at 16px</text>
+
+  <line x1="48" y1="114" x2="1392" y2="114" stroke="#D8DEE6" stroke-width="1"/>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 1: THREE DISTINCT ORIGINAL LOGO CONCEPTS                           -->
+  <!-- ====================================================================== -->
+
+  <!-- CARD 01: SCHOLAR VAULT (RECOMMENDED) -->
+  <g filter="url(#b1-shadow)">
+    <rect x="48" y="130" width="432" height="368" rx="12" fill="#FFFFFF" stroke="#F98012" stroke-width="1.5"/>
+  </g>
+  <text x="68" y="160" class="b1-h2">01 · Scholar Vault</text>
+  <rect x="336" y="142" width="128" height="24" rx="4" fill="#282828"/>
+  <text x="400" y="159" text-anchor="middle" class="b1-white">RECOMMENDED</text>
+  <text x="68" y="179" class="b1-muted">Mortarboard Cap + Archive Folder</text>
+
+  <!-- Light & Dark 92px Showcase -->
+  <rect x="68" y="192" width="192" height="126" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <g transform="translate(118, 209) scale(1.44)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x="272" y="192" width="192" height="126" rx="8" fill="#1A1A1A"/>
+  <g transform="translate(322, 209) scale(1.44)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Rationale -->
+  <text x="68" y="342" class="b1-body">Academic mortarboard rests cleanly above a folder</text>
+  <text x="68" y="361" class="b1-body">cradle with a recessed archive chevron. Parallel</text>
+  <text x="68" y="380" class="b1-body">bevel gap keeps silhouette crisp even in 1-color.</text>
+
+  <!-- Exact 16px & 32px Light/Dark Toolbar Comparison -->
+  <text x="68" y="408" class="b1-sec">EXACT 16px &amp; 32px TOOLBAR CHECK</text>
+  <rect x="68" y="420" width="192" height="58" rx="6" fill="#EEF1F5" stroke="#D5DCE4"/>
+  <text x="82" y="454" class="b1-muted">Light</text>
+  <g transform="translate(134, 441) scale(0.25)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(174, 433) scale(0.5)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="218" y="454" class="b1-muted">16/32</text>
+
+  <rect x="272" y="420" width="192" height="58" rx="6" fill="#202124"/>
+  <text x="286" y="454" class="b1-dark-muted">Dark</text>
+  <g transform="translate(338, 441) scale(0.25)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(378, 433) scale(0.5)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="422" y="454" class="b1-dark-muted">16/32</text>
+
+  <!-- CARD 02: CODEX SHELF (MOODLE-INSPIRED ACADEMIC SHAPE) -->
+  <g filter="url(#b1-shadow)">
+    <rect x="504" y="130" width="432" height="368" rx="12" fill="#FFFFFF" stroke="#D8DEE6" stroke-width="1"/>
+  </g>
+  <text x="524" y="160" class="b1-h2">02 · Codex Shelf</text>
+  <rect x="786" y="142" width="134" height="24" rx="4" fill="#FFF1E4"/>
+  <text x="853" y="159" text-anchor="middle" class="b1-sec">ACADEMIC FOLIO</text>
+  <text x="524" y="179" class="b1-muted">Moodle-Inspired Modular Course Folios</text>
+
+  <!-- Light & Dark 92px Showcase -->
+  <rect x="524" y="192" width="192" height="126" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <g transform="translate(574, 209) scale(1.44)">
+    <path d="M 9 18 C 9 13 13 10 18 10 L 30 10 L 30 46 L 15 46 C 11.5 46 9 43.5 9 40 Z" fill="#282828"/>
+    <path d="M 15 21 L 24 21 M 15 29 L 24 29" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 34 10 L 46 10 C 51 10 55 13 55 18 L 55 40 C 55 43.5 52.5 46 49 46 L 34 46 Z" fill="#F98012"/>
+    <path d="M 39 10 L 48 10 L 48 27 L 43.5 23 L 39 27 Z" fill="#FFFFFF"/>
+    <path d="M 7 50 L 57 50 L 57 53 C 57 56.5 54 59 50.5 59 L 13.5 59 C 10 59 7 56.5 7 53 Z" fill="#282828"/>
+    <path d="M 26 50 L 38 50 L 36.5 54 L 27.5 54 Z" fill="#F8FAFC"/>
+  </g>
+  <rect x="728" y="192" width="192" height="126" rx="8" fill="#1A1A1A"/>
+  <g transform="translate(778, 209) scale(1.44)">
+    <path d="M 9 18 C 9 13 13 10 18 10 L 30 10 L 30 46 L 15 46 C 11.5 46 9 43.5 9 40 Z" fill="#F98012"/>
+    <path d="M 15 21 L 24 21 M 15 29 L 24 29" fill="none" stroke="#1A1A1A" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 34 10 L 46 10 C 51 10 55 13 55 18 L 55 40 C 55 43.5 52.5 46 49 46 L 34 46 Z" fill="#545454"/>
+    <path d="M 39 10 L 48 10 L 48 27 L 43.5 23 L 39 27 Z" fill="#FFFFFF"/>
+    <path d="M 7 50 L 57 50 L 57 53 C 57 56.5 54 59 50.5 59 L 13.5 59 C 10 59 7 56.5 7 53 Z" fill="#F98012"/>
+    <path d="M 26 50 L 38 50 L 36.5 54 L 27.5 54 Z" fill="#1A1A1A"/>
+  </g>
+
+  <!-- Rationale -->
+  <text x="524" y="342" class="b1-body">Paired lecture folios seated on an archive shelf</text>
+  <text x="524" y="361" class="b1-body">with a bookmark ribbon. Evokes LMS organization</text>
+  <text x="524" y="380" class="b1-body">without borrowing Moodle's trademarked 'm'.</text>
+
+  <!-- Exact 16px & 32px Light/Dark Toolbar Comparison -->
+  <text x="524" y="408" class="b1-sec">EXACT 16px &amp; 32px TOOLBAR CHECK</text>
+  <rect x="524" y="420" width="192" height="58" rx="6" fill="#EEF1F5" stroke="#D5DCE4"/>
+  <text x="538" y="454" class="b1-muted">Light</text>
+  <g transform="translate(590, 441) scale(0.25)">
+    <path d="M 9 18 C 9 13 13 10 18 10 L 30 10 L 30 46 L 15 46 C 11.5 46 9 43.5 9 40 Z" fill="#282828"/>
+    <path d="M 34 10 L 46 10 C 51 10 55 13 55 18 L 55 40 C 55 43.5 52.5 46 49 46 L 34 46 Z" fill="#F98012"/>
+    <path d="M 39 10 L 48 10 L 48 27 L 43.5 23 L 39 27 Z" fill="#FFFFFF"/>
+    <path d="M 7 50 L 57 50 L 57 53 C 57 56.5 54 59 50.5 59 L 13.5 59 C 10 59 7 56.5 7 53 Z" fill="#282828"/>
+  </g>
+  <g transform="translate(630, 433) scale(0.5)">
+    <path d="M 9 18 C 9 13 13 10 18 10 L 30 10 L 30 46 L 15 46 C 11.5 46 9 43.5 9 40 Z" fill="#282828"/>
+    <path d="M 15 21 L 24 21 M 15 29 L 24 29" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 34 10 L 46 10 C 51 10 55 13 55 18 L 55 40 C 55 43.5 52.5 46 49 46 L 34 46 Z" fill="#F98012"/>
+    <path d="M 39 10 L 48 10 L 48 27 L 43.5 23 L 39 27 Z" fill="#FFFFFF"/>
+    <path d="M 7 50 L 57 50 L 57 53 C 57 56.5 54 59 50.5 59 L 13.5 59 C 10 59 7 56.5 7 53 Z" fill="#282828"/>
+    <path d="M 26 50 L 38 50 L 36.5 54 L 27.5 54 Z" fill="#EEF1F5"/>
+  </g>
+  <text x="674" y="454" class="b1-muted">16/32</text>
+
+  <rect x="728" y="420" width="192" height="58" rx="6" fill="#202124"/>
+  <text x="742" y="454" class="b1-dark-muted">Dark</text>
+  <g transform="translate(794, 441) scale(0.25)">
+    <path d="M 9 18 C 9 13 13 10 18 10 L 30 10 L 30 46 L 15 46 C 11.5 46 9 43.5 9 40 Z" fill="#F98012"/>
+    <path d="M 34 10 L 46 10 C 51 10 55 13 55 18 L 55 40 C 55 43.5 52.5 46 49 46 L 34 46 Z" fill="#545454"/>
+    <path d="M 39 10 L 48 10 L 48 27 L 43.5 23 L 39 27 Z" fill="#FFFFFF"/>
+    <path d="M 7 50 L 57 50 L 57 53 C 57 56.5 54 59 50.5 59 L 13.5 59 C 10 59 7 56.5 7 53 Z" fill="#F98012"/>
+  </g>
+  <g transform="translate(834, 433) scale(0.5)">
+    <path d="M 9 18 C 9 13 13 10 18 10 L 30 10 L 30 46 L 15 46 C 11.5 46 9 43.5 9 40 Z" fill="#F98012"/>
+    <path d="M 15 21 L 24 21 M 15 29 L 24 29" fill="none" stroke="#202124" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 34 10 L 46 10 C 51 10 55 13 55 18 L 55 40 C 55 43.5 52.5 46 49 46 L 34 46 Z" fill="#545454"/>
+    <path d="M 39 10 L 48 10 L 48 27 L 43.5 23 L 39 27 Z" fill="#FFFFFF"/>
+    <path d="M 7 50 L 57 50 L 57 53 C 57 56.5 54 59 50.5 59 L 13.5 59 C 10 59 7 56.5 7 53 Z" fill="#F98012"/>
+    <path d="M 26 50 L 38 50 L 36.5 54 L 27.5 54 Z" fill="#202124"/>
+  </g>
+  <text x="878" y="454" class="b1-dark-muted">16/32</text>
+
+  <!-- CARD 03: ACORN NIB (SUBTLE ACORN + SCHOLAR NIB) -->
+  <g filter="url(#b1-shadow)">
+    <rect x="960" y="130" width="432" height="368" rx="12" fill="#FFFFFF" stroke="#D8DEE6" stroke-width="1"/>
+  </g>
+  <text x="980" y="160" class="b1-h2">03 · Acorn Nib</text>
+  <rect x="1248" y="142" width="128" height="24" rx="4" fill="#F1F5F9"/>
+  <text x="1312" y="159" text-anchor="middle" class="b1-bold">SUBTLE SEAL</text>
+  <text x="980" y="179" class="b1-muted">Architectural Acorn Cap + Fountain Nib</text>
+
+  <!-- Light & Dark 92px Showcase -->
+  <rect x="980" y="192" width="192" height="126" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <g transform="translate(1030, 209) scale(1.44)">
+    <path d="M 32 5 L 32 12" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 11 26 C 11 15 20 10 32 10 C 44 10 53 15 53 26 Z" fill="#282828"/>
+    <path d="M 20 14 L 32 24.5 L 44 14" fill="none" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 16 29.5 L 48 29.5 L 48 36 C 48 46.5 40 53.5 32 59 C 24 53.5 16 46.5 16 36 Z" fill="#F98012"/>
+    <path d="M 32 42 L 32 58" fill="none" stroke="#FFFFFF" stroke-width="3.2"/>
+    <circle cx="32" cy="40.5" r="3.6" fill="#FFFFFF"/>
+  </g>
+  <rect x="1184" y="192" width="192" height="126" rx="8" fill="#1A1A1A"/>
+  <g transform="translate(1234, 209) scale(1.44)">
+    <path d="M 32 5 L 32 12" fill="none" stroke="#F98012" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 11 26 C 11 15 20 10 32 10 C 44 10 53 15 53 26 Z" fill="#F98012"/>
+    <path d="M 20 14 L 32 24.5 L 44 14" fill="none" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 16 29.5 L 48 29.5 L 48 36 C 48 46.5 40 53.5 32 59 C 24 53.5 16 46.5 16 36 Z" fill="#545454"/>
+    <path d="M 32 42 L 32 58" fill="none" stroke="#FFFFFF" stroke-width="3.2"/>
+    <circle cx="32" cy="40.5" r="3.6" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Rationale -->
+  <text x="980" y="342" class="b1-body">Elevates the v3 gathering acorn into a serious</text>
+  <text x="980" y="361" class="b1-body">academic seal and fountain-pen nib. Restrained</text>
+  <text x="980" y="380" class="b1-body">silhouette; archival cue reads slower at 16px.</text>
+
+  <!-- Exact 16px & 32px Light/Dark Toolbar Comparison -->
+  <text x="980" y="408" class="b1-sec">EXACT 16px &amp; 32px TOOLBAR CHECK</text>
+  <rect x="980" y="420" width="192" height="58" rx="6" fill="#EEF1F5" stroke="#D5DCE4"/>
+  <text x="994" y="454" class="b1-muted">Light</text>
+  <g transform="translate(1046, 441) scale(0.25)">
+    <path d="M 32 5 L 32 12" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 11 26 C 11 15 20 10 32 10 C 44 10 53 15 53 26 Z" fill="#282828"/>
+    <path d="M 16 29.5 L 48 29.5 L 48 36 C 48 46.5 40 53.5 32 59 C 24 53.5 16 46.5 16 36 Z" fill="#F98012"/>
+    <path d="M 32 42 L 32 58" fill="none" stroke="#FFFFFF" stroke-width="3.6"/>
+    <circle cx="32" cy="40.5" r="3.8" fill="#FFFFFF"/>
+  </g>
+  <g transform="translate(1086, 433) scale(0.5)">
+    <path d="M 32 5 L 32 12" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 11 26 C 11 15 20 10 32 10 C 44 10 53 15 53 26 Z" fill="#282828"/>
+    <path d="M 20 14 L 32 24.5 L 44 14" fill="none" stroke="#EEF1F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 16 29.5 L 48 29.5 L 48 36 C 48 46.5 40 53.5 32 59 C 24 53.5 16 46.5 16 36 Z" fill="#F98012"/>
+    <path d="M 32 42 L 32 58" fill="none" stroke="#FFFFFF" stroke-width="3.2"/>
+    <circle cx="32" cy="40.5" r="3.6" fill="#FFFFFF"/>
+  </g>
+  <text x="1130" y="454" class="b1-muted">16/32</text>
+
+  <rect x="1184" y="420" width="192" height="58" rx="6" fill="#202124"/>
+  <text x="1198" y="454" class="b1-dark-muted">Dark</text>
+  <g transform="translate(1250, 441) scale(0.25)">
+    <path d="M 32 5 L 32 12" fill="none" stroke="#F98012" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 11 26 C 11 15 20 10 32 10 C 44 10 53 15 53 26 Z" fill="#F98012"/>
+    <path d="M 16 29.5 L 48 29.5 L 48 36 C 48 46.5 40 53.5 32 59 C 24 53.5 16 46.5 16 36 Z" fill="#545454"/>
+    <path d="M 32 42 L 32 58" fill="none" stroke="#FFFFFF" stroke-width="3.6"/>
+    <circle cx="32" cy="40.5" r="3.8" fill="#FFFFFF"/>
+  </g>
+  <g transform="translate(1290, 433) scale(0.5)">
+    <path d="M 32 5 L 32 12" fill="none" stroke="#F98012" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 11 26 C 11 15 20 10 32 10 C 44 10 53 15 53 26 Z" fill="#F98012"/>
+    <path d="M 20 14 L 32 24.5 L 44 14" fill="none" stroke="#202124" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 16 29.5 L 48 29.5 L 48 36 C 48 46.5 40 53.5 32 59 C 24 53.5 16 46.5 16 36 Z" fill="#545454"/>
+    <path d="M 32 42 L 32 58" fill="none" stroke="#FFFFFF" stroke-width="3.2"/>
+    <circle cx="32" cy="40.5" r="3.6" fill="#FFFFFF"/>
+  </g>
+  <text x="1334" y="454" class="b1-dark-muted">16/32</text>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 2: RECOMMENDED CHOICE (SCHOLAR VAULT) SYSTEM & TOOLBAR STUDY       -->
+  <!-- ====================================================================== -->
+
+  <!-- LEFT PANEL: EXACT 128 / 48 / 32 / 16 PX LADDER & CHROME TOOLBARS -->
+  <g filter="url(#b1-shadow)">
+    <rect x="48" y="518" width="720" height="438" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="68" y="546" class="b1-sec">SCHOLAR VAULT · EXACT ICON SCALE LADDER (128 / 48 / 32 / 16 px)</text>
+
+  <!-- Light Scale Stage -->
+  <rect x="68" y="560" width="332" height="206" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="82" y="582" class="b1-muted">Light Surface (#F8FAFC)</text>
+  <!-- 128px exact -->
+  <g transform="translate(80, 598) scale(2)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- 48px exact -->
+  <g transform="translate(226, 678) scale(0.75)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- 32px exact -->
+  <g transform="translate(292, 694) scale(0.5)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- 16px exact -->
+  <g transform="translate(346, 710) scale(0.25)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <line x1="80" y1="732" x2="386" y2="732" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="144" y="752" text-anchor="middle" class="b1-bold">128px</text>
+  <text x="250" y="752" text-anchor="middle" class="b1-muted">48px</text>
+  <text x="308" y="752" text-anchor="middle" class="b1-muted">32px</text>
+  <text x="354" y="752" text-anchor="middle" class="b1-muted">16px</text>
+
+  <!-- Dark Scale Stage -->
+  <rect x="416" y="560" width="332" height="206" rx="8" fill="#1A1A1A"/>
+  <text x="430" y="582" class="b1-dark-muted">Dark Surface (#1A1A1A)</text>
+  <!-- 128px exact -->
+  <g transform="translate(428, 598) scale(2)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- 48px exact -->
+  <g transform="translate(574, 678) scale(0.75)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- 32px exact -->
+  <g transform="translate(640, 694) scale(0.5)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- 16px exact -->
+  <g transform="translate(694, 710) scale(0.25)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <line x1="428" y1="732" x2="734" y2="732" stroke="#333840" stroke-width="1"/>
+  <text x="492" y="752" text-anchor="middle" class="b1-white">128px</text>
+  <text x="598" y="752" text-anchor="middle" class="b1-dark-muted">48px</text>
+  <text x="656" y="752" text-anchor="middle" class="b1-dark-muted">32px</text>
+  <text x="702" y="752" text-anchor="middle" class="b1-dark-muted">16px</text>
+
+  <!-- 1:1 Realistic Chrome Toolbar Comparisons -->
+  <text x="68" y="796" class="b1-sec">1:1 CHROME BROWSER TOOLBAR APPLICATION (EXACT 16px PINNED ICON)</text>
+
+  <!-- Light Chrome Toolbar -->
+  <rect x="68" y="810" width="680" height="52" rx="8" fill="#F1F3F4" stroke="#D5DCE4"/>
+  <!-- Browser nav arrows -->
+  <path d="M 94 836 L 84 836 M 89 831 L 84 836 L 89 841" fill="none" stroke="#5F6368" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 110 836 L 120 836 M 115 831 L 120 836 L 115 841" fill="none" stroke="#B4B8BD" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 142 832 A 5.5 5.5 0 1 0 144 838 M 142 829 L 142 833 L 138 833" fill="none" stroke="#5F6368" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Omnibox -->
+  <rect x="162" y="820" width="386" height="32" rx="16" fill="#FFFFFF" stroke="#DADCE0"/>
+  <rect x="178" y="835" width="9" height="7" rx="1.5" fill="none" stroke="#5F6368" stroke-width="1.5"/>
+  <path d="M 180 835 L 180 832.5 A 2.5 2.5 0 0 1 185 832.5 L 185 835" fill="none" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="196" y="841" class="b1-body">moodle.ariel.ac.il/course/view.php?id=4821</text>
+  <path d="M 530 829 L 532.3 833.7 L 537.5 834.4 L 533.8 838 L 534.6 843 L 530 840.6 L 525.4 843 L 526.2 838 L 522.5 834.4 L 527.7 833.7 Z" fill="none" stroke="#5F6368" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- Pinned Scholar Vault 16px -->
+  <rect x="566" y="820" width="32" height="32" rx="16" fill="#E3EEFC"/>
+  <g transform="translate(574, 828) scale(0.25)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="592" cy="844" r="3.5" fill="#15803D" stroke="#FFFFFF" stroke-width="1.2"/>
+  <!-- Extensions puzzle icon -->
+  <path d="M 616 831 L 621 831 A 2.2 2.2 0 1 1 625 831 L 629 831 L 629 836 A 2.2 2.2 0 1 1 629 840 L 629 844 L 616 844 Z" fill="none" stroke="#5F6368" stroke-width="1.5" stroke-linejoin="round"/>
+  <line x1="644" y1="826" x2="644" y2="846" stroke="#D5DCE4" stroke-width="1"/>
+  <circle cx="666" cy="836" r="10" fill="#282828"/>
+  <text x="666" y="841" text-anchor="middle" class="b1-white">E</text>
+  <text x="734" y="841" text-anchor="end" class="b1-muted">Light</text>
+
+  <!-- Dark Chrome Toolbar -->
+  <rect x="68" y="876" width="680" height="52" rx="8" fill="#202124"/>
+  <path d="M 94 902 L 84 902 M 89 897 L 84 902 L 89 907" fill="none" stroke="#9AA0A6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 110 902 L 120 902 M 115 897 L 120 902 L 115 907" fill="none" stroke="#5F6368" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 142 898 A 5.5 5.5 0 1 0 144 904 M 142 895 L 142 899 L 138 899" fill="none" stroke="#9AA0A6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Dark Omnibox -->
+  <rect x="162" y="886" width="386" height="32" rx="16" fill="#2D2E31"/>
+  <rect x="178" y="901" width="9" height="7" rx="1.5" fill="none" stroke="#9AA0A6" stroke-width="1.5"/>
+  <path d="M 180 901 L 180 898.5 A 2.5 2.5 0 0 1 185 898.5 L 185 901" fill="none" stroke="#9AA0A6" stroke-width="1.5"/>
+  <text x="196" y="907" class="b1-dark-muted">moodle.bgu.ac.il/my/courses.php</text>
+  <path d="M 530 895 L 532.3 899.7 L 537.5 900.4 L 533.8 904 L 534.6 909 L 530 906.6 L 525.4 909 L 526.2 904 L 522.5 900.4 L 527.7 899.7 Z" fill="none" stroke="#9AA0A6" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- Pinned Dark Scholar Vault 16px -->
+  <rect x="566" y="886" width="32" height="32" rx="16" fill="#2E3642"/>
+  <g transform="translate(574, 894) scale(0.25)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#8A8A8E"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#282828" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="592" cy="910" r="3.5" fill="#4ADE80" stroke="#202124" stroke-width="1.2"/>
+  <path d="M 616 897 L 621 897 A 2.2 2.2 0 1 1 625 897 L 629 897 L 629 902 A 2.2 2.2 0 1 1 629 906 L 629 910 L 616 910 Z" fill="none" stroke="#9AA0A6" stroke-width="1.5" stroke-linejoin="round"/>
+  <line x1="644" y1="892" x2="644" y2="912" stroke="#3C4043" stroke-width="1"/>
+  <circle cx="666" cy="902" r="10" fill="#F98012"/>
+  <text x="666" y="907" text-anchor="middle" class="b1-bold">E</text>
+  <text x="734" y="907" text-anchor="end" class="b1-dark-muted">Dark</text>
+
+  <!-- RIGHT PANEL: WORDMARK LOCKUP, CLEARSPACE, MONOCHROME, RATIONALE -->
+  <g filter="url(#b1-shadow)">
+    <rect x="792" y="518" width="600" height="438" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="812" y="546" class="b1-sec">WORDMARK LOCKUP &amp; CLEARSPACE (UNIT x = 16px)</text>
+
+  <!-- Clearspace Diagram -->
+  <rect x="812" y="560" width="560" height="114" rx="8" fill="#FAFBFD" stroke="#D8DEE6"/>
+  <!-- Outer clearspace zone -->
+  <rect x="832" y="574" width="388" height="86" fill="#FFF1E4" fill-opacity="0.45" stroke="#F98012" stroke-width="1" stroke-dasharray="4 3"/>
+  <!-- Inner safe lockup box -->
+  <rect x="848" y="590" width="356" height="54" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1" stroke-dasharray="3 3"/>
+  <!-- Dimension labels -->
+  <text x="839" y="621" text-anchor="middle" class="b1-sec">x</text>
+  <text x="1212" y="621" text-anchor="middle" class="b1-sec">x</text>
+  <text x="1026" y="586" text-anchor="middle" class="b1-sec">x</text>
+  <!-- Horizontal Lockup -->
+  <g transform="translate(856, 593) scale(0.75)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="918" y="624" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#14181F">Moodle Hoarder</text>
+  <rect x="1104" y="604" width="38" height="24" rx="4" fill="#EAF2FE" stroke="#BFDBFE"/>
+  <text x="1123" y="621" text-anchor="middle" class="b1-sec">v3</text>
+  <!-- Specs Column -->
+  <text x="1238" y="594" class="b1-bold">Minimum Sizes</text>
+  <text x="1238" y="616" class="b1-muted">Icon only: 16px</text>
+  <text x="1238" y="636" class="b1-muted">Lockup: 24px H</text>
+  <text x="1238" y="656" class="b1-muted">Margin: 1x (16px)</text>
+
+  <!-- Monochrome Positive & Reversed -->
+  <text x="812" y="700" class="b1-sec">MONOCHROME APPLICATIONS (1-COLOR POSITIVE &amp; REVERSED)</text>
+
+  <rect x="812" y="712" width="272" height="96" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <g transform="translate(828, 738) scale(0.68)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#14181F"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#14181F" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#14181F"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#14181F"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="884" y="758" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#14181F">Moodle Hoarder</text>
+  <text x="884" y="778" class="b1-muted">1-Color Positive · #14181F</text>
+
+  <rect x="1100" y="712" width="272" height="96" rx="8" fill="#1A1A1A"/>
+  <g transform="translate(1116, 738) scale(0.68)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#FFFFFF"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#FFFFFF"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#FFFFFF"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#1A1A1A" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="1172" y="758" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Moodle Hoarder</text>
+  <text x="1172" y="778" class="b1-dark-muted">1-Color Reversed · #FFFFFF</text>
+
+  <!-- Recommendation Callout -->
+  <rect x="812" y="826" width="560" height="114" rx="8" fill="#F0F6FE" stroke="#BFDBFE"/>
+  <rect x="812" y="826" width="5" height="114" rx="2" fill="#282828"/>
+  <text x="832" y="852" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#282828">Recommended Direction: Scholar Vault (Option 01)</text>
+  <text x="832" y="876" class="b1-body">• Superior 16px silhouette clarity on both light and dark Chrome toolbars.</text>
+  <text x="832" y="898" class="b1-body">• Immediately communicates academia + archival saving without copying Moodle.</text>
+  <text x="832" y="920" class="b1-body">• Fixed Moodle-orange/neutral mark across all university themes.</text>
+
+  <!-- Footer -->
+  <text x="48" y="982" class="b1-muted">Moodle Hoarder v3 · Brand Identity Exploration</text>
+  <text x="720" y="982" text-anchor="middle" class="b1-muted">Original vector geometry · Not affiliated with Moodle Pty Ltd or any university</text>
+  <text x="1392" y="982" text-anchor="end" class="b1-bold">Board 01 of 04</text>
+</svg>

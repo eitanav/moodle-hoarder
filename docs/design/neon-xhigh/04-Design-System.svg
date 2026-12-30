@@ -1,0 +1,488 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1000" width="1440" height="1000">
+  <defs>
+    <style>
+      .b4-eyebrow { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; fill: #003C71; }
+      .b4-title { font-family: Arial, sans-serif; font-size: 24px; font-weight: 700; fill: #14181F; }
+      .b4-sub { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #4B5563; }
+      .b4-sec { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.6px; fill: #003C71; }
+      .b4-bold { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #14181F; }
+      .b4-body { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #1E293B; }
+      .b4-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #5E6876; }
+      .b4-white { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+      .b4-d-bold { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #F2F4F7; }
+      .b4-d-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #9AA3B2; }
+    </style>
+    <filter id="b4-card-shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1440" height="1000" fill="#F4F6F8"/>
+
+  <!-- Editorial Header -->
+  <text x="40" y="36" class="b4-eyebrow">BOARD 04 / 04  ·  DESIGN SYSTEM &amp; IMPLEMENTATION HANDOFF</text>
+  <text x="40" y="64" class="b4-title">Tokens, Native Controls, Custom Icon Grid, Contrast Matrix &amp; Theme Rules</text>
+  <text x="1400" y="64" text-anchor="end" class="b4-muted">CSS Custom Properties · Zero External Dependencies</text>
+  <line x1="40" y1="80" x2="1400" y2="80" stroke="#D8DEE6"/>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 1 (x = 40..476, w = 436): TYPOGRAPHY, SEMANTICS, GEOMETRY       -->
+  <!-- ====================================================================== -->
+
+  <!-- 1A: Typography Scale -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="40" y="94" width="436" height="252" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="58" y="120" class="b4-sec">TYPOGRAPHY SCALE (ILLUSTRATIVE TYPE SCALE)</text>
+  <line x1="58" y1="130" x2="458" y2="130" stroke="#E5E9F0"/>
+
+  <text x="58" y="160" font-family="Arial, sans-serif" font-size="22px" font-weight="700" fill="#14181F">Course Archive</text>
+  <text x="458" y="158" text-anchor="end" class="b4-muted">22 / 700 · Title</text>
+
+  <text x="58" y="192" font-family="Arial, sans-serif" font-size="18px" font-weight="700" fill="#14181F">Jobs Monitor</text>
+  <text x="458" y="191" text-anchor="end" class="b4-muted">18 / 700 · Section</text>
+
+  <text x="58" y="222" font-family="Arial, sans-serif" font-size="15px" font-weight="700" fill="#14181F">Active Download Queue</text>
+  <text x="458" y="222" text-anchor="end" class="b4-muted">15 / 700 · Card</text>
+
+  <text x="58" y="252" font-family="Arial, sans-serif" font-size="14px" font-weight="400" fill="#1E293B">Permitted files synced offline</text>
+  <text x="458" y="252" text-anchor="end" class="b4-muted">14 / 400 · Body</text>
+
+  <text x="58" y="280" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">HEURISTIC CANDIDATE · 13px</text>
+  <text x="458" y="280" text-anchor="end" class="b4-muted">13 / 700 · Min UI</text>
+
+  <rect x="58" y="296" width="400" height="36" rx="6" fill="#F6F8FA" stroke="#E2E8F0"/>
+  <text x="72" y="319" class="b4-bold">RTL Rule:</text>
+  <text x="142" y="319" class="b4-muted">Use CSS logical props (inset-inline-start)</text>
+
+  <!-- 1B: Semantic Colors & Surfaces -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="40" y="362" width="436" height="320" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="58" y="388" class="b4-sec">SEMANTIC STATUS TOKENS (LIGHT &amp; DARK)</text>
+  <line x1="58" y1="398" x2="458" y2="398" stroke="#E5E9F0"/>
+
+  <!-- Column headers -->
+  <text x="58" y="418" class="b4-muted">Role</text>
+  <text x="180" y="418" class="b4-muted">Light Surface</text>
+  <text x="326" y="418" class="b4-muted">Dark (#1A1A1A)</text>
+
+  <!-- Success -->
+  <text x="58" y="448" class="b4-bold">Success</text>
+  <rect x="180" y="430" width="132" height="28" rx="6" fill="#E8F7EE" stroke="#BBF7D0"/>
+  <text x="246" y="449" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">#166534</text>
+  <rect x="326" y="430" width="132" height="28" rx="6" fill="#142E20" stroke="#1E5236"/>
+  <text x="392" y="449" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#6EE7A0">#6EE7A0</text>
+
+  <!-- Warning / Heuristic -->
+  <text x="58" y="486" class="b4-bold">Heuristic</text>
+  <rect x="180" y="468" width="132" height="28" rx="6" fill="#FEF3C7" stroke="#FDE68A"/>
+  <text x="246" y="487" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#92400E">#92400E</text>
+  <rect x="326" y="468" width="132" height="28" rx="6" fill="#3B2B0F" stroke="#785012"/>
+  <text x="392" y="487" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#FCD34D">#FCD34D</text>
+
+  <!-- Danger / Restricted -->
+  <text x="58" y="524" class="b4-bold">Restricted</text>
+  <rect x="180" y="506" width="132" height="28" rx="6" fill="#FEE2E2" stroke="#FECACA"/>
+  <text x="246" y="525" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B91C1C">#B91C1C</text>
+  <rect x="326" y="506" width="132" height="28" rx="6" fill="#3B1618" stroke="#7F2429"/>
+  <text x="392" y="525" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#FCA5A5">#FCA5A5</text>
+
+  <!-- Info / Sync -->
+  <text x="58" y="562" class="b4-bold">Info / Sync</text>
+  <rect x="180" y="544" width="132" height="28" rx="6" fill="#EBF4FC" stroke="#BFDBFE"/>
+  <text x="246" y="563" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0F6CBF">#0F6CBF</text>
+  <rect x="326" y="544" width="132" height="28" rx="6" fill="#172546" stroke="#2D4A85"/>
+  <text x="392" y="563" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#93C5FD">#93C5FD</text>
+
+  <!-- Neutral Surface Ramp -->
+  <text x="58" y="600" class="b4-sec">NEUTRAL SURFACE &amp; INK LADDER</text>
+  <rect x="58" y="612" width="76" height="52" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="96" y="635" text-anchor="middle" class="b4-bold">Card</text>
+  <text x="96" y="654" text-anchor="middle" class="b4-muted">#FFF</text>
+
+  <rect x="139" y="612" width="76" height="52" rx="6" fill="#F4F6F8" stroke="#CBD5E1"/>
+  <text x="177" y="635" text-anchor="middle" class="b4-bold">Canvas</text>
+  <text x="177" y="654" text-anchor="middle" class="b4-muted">#F4F6F8</text>
+
+  <rect x="220" y="612" width="76" height="52" rx="6" fill="#D8DEE6"/>
+  <text x="258" y="635" text-anchor="middle" class="b4-bold">Border</text>
+  <text x="258" y="654" text-anchor="middle" class="b4-body">#D8DEE6</text>
+
+  <rect x="301" y="612" width="76" height="52" rx="6" fill="#24282E"/>
+  <text x="339" y="635" text-anchor="middle" class="b4-d-bold">D-Card</text>
+  <text x="339" y="654" text-anchor="middle" class="b4-d-muted">#24282E</text>
+
+  <rect x="382" y="612" width="76" height="52" rx="6" fill="#1A1A1A"/>
+  <text x="420" y="635" text-anchor="middle" class="b4-d-bold">D-Base</text>
+  <text x="420" y="654" text-anchor="middle" class="b4-d-muted">#1A1A1A</text>
+
+  <!-- 1C: Geometry, Spacing & Radii -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="40" y="698" width="436" height="256" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="58" y="724" class="b4-sec">GEOMETRY, SPACING &amp; CORNER RADII</text>
+  <line x1="58" y1="734" x2="458" y2="734" stroke="#E5E9F0"/>
+
+  <!-- Spacing bars -->
+  <text x="58" y="758" class="b4-bold">Spacing (4px Grid)</text>
+  <rect x="58" y="770" width="8" height="16" rx="2" fill="#0E72ED"/>
+  <text x="74" y="783" class="b4-muted">4</text>
+  <rect x="102" y="770" width="16" height="16" rx="2" fill="#0E72ED"/>
+  <text x="126" y="783" class="b4-muted">8</text>
+  <rect x="156" y="770" width="24" height="16" rx="2" fill="#0E72ED"/>
+  <text x="188" y="783" class="b4-muted">12</text>
+  <rect x="224" y="770" width="32" height="16" rx="2" fill="#0E72ED"/>
+  <text x="264" y="783" class="b4-muted">16</text>
+  <rect x="304" y="770" width="48" height="16" rx="2" fill="#003C71"/>
+  <text x="360" y="783" class="b4-muted">24px</text>
+
+  <!-- Radii boxes -->
+  <text x="58" y="818" class="b4-bold">Border Radius</text>
+  <rect x="58" y="828" width="122" height="44" rx="4" fill="#F8FAFC" stroke="#003C71" stroke-width="1.5"/>
+  <text x="119" y="855" text-anchor="middle" class="b4-bold">4px · Chips</text>
+
+  <rect x="194" y="828" width="126" height="44" rx="8" fill="#F8FAFC" stroke="#003C71" stroke-width="1.5"/>
+  <text x="257" y="855" text-anchor="middle" class="b4-bold">8px · Inputs</text>
+
+  <rect x="334" y="828" width="124" height="44" rx="12" fill="#F8FAFC" stroke="#003C71" stroke-width="1.5"/>
+  <text x="396" y="855" text-anchor="middle" class="b4-bold">12px · Popup</text>
+
+  <!-- Layout Metrics -->
+  <rect x="58" y="888" width="400" height="50" rx="8" fill="#F6F8FA" stroke="#E2E8F0"/>
+  <text x="74" y="910" class="b4-bold">Popup concept: 344px</text>
+  <text x="256" y="910" class="b4-bold">Target Hit: &gt;= 36px</text>
+  <text x="74" y="929" class="b4-muted">Stroke: 1px hairline · Focus ring: 2px offset</text>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 2 (x = 496..944, w = 448): CONTROLS, CHIPS/PROGRESS, ICONS      -->
+  <!-- ====================================================================== -->
+
+  <!-- 2A: Native Controls (Light & Dark) -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="496" y="94" width="448" height="332" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="514" y="120" class="b4-sec">NATIVE CONTROLS — LIGHT &amp; DARK STATES</text>
+  <line x1="514" y1="130" x2="926" y2="130" stroke="#E5E9F0"/>
+
+  <!-- Light Buttons Row -->
+  <rect x="514" y="142" width="106" height="36" rx="8" fill="#003C71"/>
+  <text x="567" y="165" text-anchor="middle" class="b4-white">Download</text>
+
+  <rect x="630" y="142" width="96" height="36" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="678" y="165" text-anchor="middle" class="b4-bold">Secondary</text>
+
+  <rect x="736" y="142" width="84" height="36" rx="8" fill="#F1F5F9"/>
+  <text x="778" y="165" text-anchor="middle" class="b4-bold">Ghost</text>
+
+  <rect x="830" y="142" width="96" height="36" rx="8" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <text x="878" y="165" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#94A3B8">Disabled</text>
+
+  <!-- Light Inputs & Toggles -->
+  <rect x="514" y="190" width="224" height="36" rx="8" fill="#FFFFFF" stroke="#0E72ED" stroke-width="2"/>
+  <text x="528" y="213" class="b4-body">CS-204 Algorithms</text>
+  <line x1="646" y1="199" x2="646" y2="217" stroke="#0E72ED" stroke-width="1.5"/>
+  <text x="726" y="213" text-anchor="end" class="b4-muted">Focus</text>
+
+  <!-- Checkboxes: Checked, Indeterminate, Unchecked -->
+  <rect x="754" y="199" width="18" height="18" rx="4" fill="#0E72ED"/>
+  <path d="M 758 208 L 761.5 211.5 L 768 204.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="782" y="199" width="18" height="18" rx="4" fill="#003C71"/>
+  <line x1="786" y1="208" x2="796" y2="208" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  <rect x="810" y="199" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+
+  <!-- Light Toggles ON & OFF -->
+  <rect x="844" y="198" width="38" height="20" rx="10" fill="#0E72ED"/>
+  <circle cx="872" cy="208" r="7" fill="#FFFFFF"/>
+  <rect x="890" y="198" width="36" height="20" rx="10" fill="#CBD5E1"/>
+  <circle cx="900" cy="208" r="7" fill="#FFFFFF"/>
+
+  <!-- Dark Mode Controls Container -->
+  <rect x="514" y="240" width="412" height="170" rx="10" fill="#1A1A1A" stroke="#33373D"/>
+  <text x="530" y="264" class="b4-d-muted">Dark Surface Controls (#1A1A1A)</text>
+
+  <rect x="530" y="276" width="114" height="36" rx="8" fill="#5EA4FF"/>
+  <text x="587" y="299" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0B1929">Download</text>
+
+  <rect x="654" y="276" width="106" height="36" rx="8" fill="#25282E" stroke="#424854"/>
+  <text x="707" y="299" text-anchor="middle" class="b4-d-bold">Secondary</text>
+
+  <rect x="770" y="276" width="140" height="36" rx="8" fill="#22252A" stroke="#343942"/>
+  <text x="840" y="299" text-anchor="middle" class="b4-d-muted">Restricted</text>
+
+  <!-- Dark Input + Controls -->
+  <rect x="530" y="324" width="218" height="36" rx="8" fill="#22252A" stroke="#5EA4FF" stroke-width="1.8"/>
+  <text x="544" y="347" class="b4-d-bold">Filter courses...</text>
+
+  <rect x="764" y="333" width="18" height="18" rx="4" fill="#5EA4FF"/>
+  <path d="M 768 342 L 771.5 345.5 L 778 338.5" fill="none" stroke="#0B1929" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="794" y="333" width="18" height="18" rx="4" fill="#22252A" stroke="#64748B" stroke-width="1.5"/>
+
+  <rect x="828" y="332" width="38" height="20" rx="10" fill="#5EA4FF"/>
+  <circle cx="856" cy="342" r="7" fill="#0B1929"/>
+  <rect x="874" y="332" width="36" height="20" rx="10" fill="#3B414B"/>
+  <circle cx="884" cy="342" r="7" fill="#9AA3B2"/>
+
+  <text x="530" y="394" class="b4-d-muted">Focus outlines always &gt;= 3:1 against adjacent surface</text>
+
+  <!-- 2B: State Chips & Progress Patterns -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="496" y="442" width="448" height="260" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="514" y="468" class="b4-sec">STATE CHIPS &amp; PROGRESS PATTERNS</text>
+  <line x1="514" y1="478" x2="926" y2="478" stroke="#E5E9F0"/>
+
+  <!-- State Chips Row 1 -->
+  <rect x="514" y="490" width="108" height="26" rx="13" fill="#EBF4FC"/>
+  <text x="568" y="508" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0F6CBF">Downloading</text>
+
+  <rect x="630" y="490" width="96" height="26" rx="13" fill="#FEF3C7"/>
+  <text x="678" y="508" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#92400E">Resumable</text>
+
+  <rect x="734" y="490" width="94" height="26" rx="13" fill="#E8F7EE"/>
+  <text x="781" y="508" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">Completed</text>
+
+  <rect x="836" y="490" width="90" height="26" rx="13" fill="#FEE2E2"/>
+  <text x="881" y="508" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B91C1C">Restricted</text>
+
+  <!-- State Chips Row 2 -->
+  <rect x="514" y="524" width="198" height="26" rx="13" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="613" y="542" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#92400E">Heuristic · Unconfirmed</text>
+
+  <rect x="720" y="524" width="100" height="26" rx="13" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="770" y="542" text-anchor="middle" class="b4-bold">Offline OK</text>
+
+  <rect x="828" y="524" width="98" height="26" rx="13" fill="#E8F7EE"/>
+  <text x="877" y="542" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">Clean ZIP</text>
+
+  <!-- Progress Bars -->
+  <text x="514" y="578" class="b4-bold">Determinate Active (74%)</text>
+  <text x="926" y="578" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0E72ED">118 / 160 MB</text>
+  <rect x="514" y="586" width="412" height="8" rx="4" fill="#DCE3EC"/>
+  <rect x="514" y="586" width="305" height="8" rx="4" fill="#0E72ED"/>
+
+  <text x="514" y="618" class="b4-bold">Paused / Resumable Checkpoint (52%)</text>
+  <text x="926" y="618" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#92400E">Saved</text>
+  <rect x="514" y="626" width="412" height="8" rx="4" fill="#F3E8CC"/>
+  <rect x="514" y="626" width="214" height="8" rx="4" fill="#D97706"/>
+  <rect x="726" y="623" width="4" height="14" rx="2" fill="#92400E"/>
+
+  <text x="514" y="660" class="b4-bold">Compact Inline Row (4px) &amp; Restricted Track</text>
+  <rect x="514" y="672" width="198" height="4" rx="2" fill="#E2E8F0"/>
+  <rect x="514" y="672" width="128" height="4" rx="2" fill="#003C71"/>
+  <rect x="728" y="670" width="198" height="8" rx="4" fill="#FEE2E2" stroke="#FCA5A5" stroke-dasharray="4 3"/>
+
+  <!-- 2C: Custom Geometric Icon Set (12 Icons, Zero Emoji) -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="496" y="718" width="448" height="236" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="514" y="744" class="b4-sec">CUSTOM GEOMETRIC ICON SET (20px · ZERO EMOJI)</text>
+  <line x1="514" y1="754" x2="926" y2="754" stroke="#E5E9F0"/>
+
+  <!-- Row 1 of Icons (y = 766..820) -->
+  <!-- 1. Vault -->
+  <rect x="514" y="766" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <g transform="translate(552, 773) scale(0.31)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="562" y="810" text-anchor="middle" class="b4-muted">Vault</text>
+
+  <!-- 2. Download -->
+  <rect x="620" y="766" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <path d="M 668 774 L 668 786 M 663 782 L 668 787 L 673 782 M 660 790 L 676 790" fill="none" stroke="#003C71" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="668" y="810" text-anchor="middle" class="b4-muted">Download</text>
+
+  <!-- 3. Pause -->
+  <rect x="726" y="766" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="768" y="775" width="4" height="14" rx="1" fill="#003C71"/>
+  <rect x="776" y="775" width="4" height="14" rx="1" fill="#003C71"/>
+  <text x="774" y="810" text-anchor="middle" class="b4-muted">Pause</text>
+
+  <!-- 4. Resume -->
+  <rect x="832" y="766" width="94" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <polygon points="874,775 886,782 874,789" fill="#0E72ED"/>
+  <text x="879" y="810" text-anchor="middle" class="b4-muted">Resume</text>
+
+  <!-- Row 2 of Icons (y = 826..880) -->
+  <!-- 5. Archive -->
+  <rect x="514" y="826" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <path d="M 553 836 L 559 836 L 561 839 L 571 839 L 571 851 L 553 851 Z" fill="none" stroke="#003C71" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="562" y="870" text-anchor="middle" class="b4-muted">Archive</text>
+
+  <!-- 6. Document -->
+  <rect x="620" y="826" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <path d="M 661 835 L 670 835 L 674 839 L 674 851 L 661 851 Z" fill="none" stroke="#003C71" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M 670 835 L 670 839 L 674 839" fill="none" stroke="#003C71" stroke-width="1.5"/>
+  <text x="668" y="870" text-anchor="middle" class="b4-muted">Document</text>
+
+  <!-- 7. Video -->
+  <rect x="726" y="826" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="764" y="837" width="18" height="13" rx="2.5" fill="none" stroke="#003C71" stroke-width="1.7"/>
+  <polygon points="771,840.5 776.5,843.5 771,846.5" fill="#003C71"/>
+  <text x="774" y="870" text-anchor="middle" class="b4-muted">Video</text>
+
+  <!-- 8. Restricted -->
+  <rect x="832" y="826" width="94" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="872" y="841" width="14" height="10" rx="2" fill="none" stroke="#B91C1C" stroke-width="1.7"/>
+  <path d="M 875 841 L 875 837.5 A 4 4 0 0 1 883 837.5 L 883 841" fill="none" stroke="#B91C1C" stroke-width="1.7"/>
+  <text x="879" y="870" text-anchor="middle" class="b4-muted">Locked</text>
+
+  <!-- Row 3 of Icons (y = 886..940) -->
+  <!-- 9. Search -->
+  <rect x="514" y="886" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <circle cx="560" cy="902" r="5.5" fill="none" stroke="#003C71" stroke-width="1.7"/>
+  <line x1="564" y1="906" x2="569" y2="911" stroke="#003C71" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="562" y="930" text-anchor="middle" class="b4-muted">Search</text>
+
+  <!-- 10. Transcript -->
+  <rect x="620" y="886" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <rect x="659" y="896" width="18" height="14" rx="2.5" fill="none" stroke="#003C71" stroke-width="1.7"/>
+  <line x1="663" y1="901" x2="673" y2="901" stroke="#003C71" stroke-width="1.5"/>
+  <line x1="663" y1="905" x2="670" y2="905" stroke="#003C71" stroke-width="1.5"/>
+  <text x="668" y="930" text-anchor="middle" class="b4-muted">Captions</text>
+
+  <!-- 11. Heuristic Signal -->
+  <rect x="726" y="886" width="96" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <path d="M 774 894 L 776.5 900.5 L 783 903 L 776.5 905.5 L 774 912 L 771.5 905.5 L 765 903 L 771.5 900.5 Z" fill="none" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="774" y="930" text-anchor="middle" class="b4-muted">Heuristic</text>
+
+  <!-- 12. Privacy Shield -->
+  <rect x="832" y="886" width="94" height="52" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <path d="M 879 894 L 887 897.5 L 887 903 C 887 907.5 883.5 910.5 879 912 C 874.5 910.5 871 907.5 871 903 L 871 897.5 Z" fill="none" stroke="#15803D" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M 875.5 903 L 878 905.5 L 883 900.5" fill="none" stroke="#15803D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="879" y="930" text-anchor="middle" class="b4-muted">Privacy</text>
+
+  <!-- ====================================================================== -->
+  <!-- COLUMN 3 (x = 964..1400, w = 436): CONTRAST, SWITCHER, THEME RULES     -->
+  <!-- ====================================================================== -->
+
+  <!-- 3A: Light & Dark Contrast Matrix -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="964" y="94" width="436" height="316" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="982" y="120" class="b4-sec">WCAG CONTRAST MATRIX (LIGHT &amp; DARK)</text>
+  <line x1="982" y1="130" x2="1382" y2="130" stroke="#E5E9F0"/>
+
+  <text x="982" y="150" class="b4-muted">Theme</text>
+  <text x="1086" y="150" class="b4-muted">Light (on #FFF)</text>
+  <text x="1240" y="150" class="b4-muted">Dark (on #1A1A1A)</text>
+
+  <!-- Boost Row -->
+  <text x="982" y="182" class="b4-bold">Original</text>
+  <rect x="1086" y="162" width="142" height="30" rx="6" fill="#B64C00"/>
+  <text x="1157" y="182" text-anchor="middle" class="b4-white">5.2:1 AA</text>
+  <rect x="1240" y="162" width="142" height="30" rx="6" fill="#1A1A1A" stroke="#30363D"/>
+  <text x="1311" y="182" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F98012">6.7:1 AA</text>
+
+  <!-- Ariel Row -->
+  <text x="982" y="222" class="b4-bold">Ariel</text>
+  <rect x="1086" y="202" width="142" height="30" rx="6" fill="#003C71"/>
+  <text x="1157" y="222" text-anchor="middle" class="b4-white">11.2:1 AAA</text>
+  <rect x="1240" y="202" width="142" height="30" rx="6" fill="#1A1A1A" stroke="#30363D"/>
+  <text x="1311" y="222" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#5EA4FF">7.4:1 AAA</text>
+
+  <!-- BGU Row -->
+  <text x="982" y="262" class="b4-bold">BGU*</text>
+  <rect x="1086" y="242" width="142" height="30" rx="6" fill="#9B3B00"/>
+  <text x="1157" y="262" text-anchor="middle" class="b4-white">7.5:1 AAA</text>
+  <rect x="1240" y="242" width="142" height="30" rx="6" fill="#1B1918" stroke="#3A3431"/>
+  <text x="1311" y="262" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#F09252">7.9:1 AAA</text>
+
+  <!-- TAU Row -->
+  <text x="982" y="302" class="b4-bold">TAU*</text>
+  <rect x="1086" y="282" width="142" height="30" rx="6" fill="#343434"/>
+  <text x="1157" y="302" text-anchor="middle" class="b4-white">12.4:1 AAA</text>
+  <rect x="1240" y="282" width="142" height="30" rx="6" fill="#171717" stroke="#363636"/>
+  <text x="1311" y="302" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#DCDFE4">13.2:1 AAA</text>
+
+  <!-- Body Ink Row -->
+  <text x="982" y="342" class="b4-bold">Body Ink</text>
+  <rect x="1086" y="322" width="142" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1157" y="342" text-anchor="middle" class="b4-bold">17.4:1 AAA</text>
+  <rect x="1240" y="322" width="142" height="30" rx="6" fill="#1A1A1A" stroke="#33373D"/>
+  <text x="1311" y="342" text-anchor="middle" class="b4-d-bold">15.6:1 AAA</text>
+
+  <text x="982" y="388" class="b4-muted">*Proposed palettes — unverified live Moodle CSS</text>
+
+  <!-- 3B: Campus Theme Switcher Component -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="964" y="426" width="436" height="270" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="982" y="452" class="b4-sec">CAMPUS THEME SWITCHER COMPONENT</text>
+  <line x1="982" y1="462" x2="1382" y2="462" stroke="#E5E9F0"/>
+
+  <!-- Auto-detect Row -->
+  <text x="982" y="486" class="b4-bold">Auto-detect from approved site CSS</text>
+  <rect x="1344" y="470" width="38" height="20" rx="10" fill="#0E72ED"/>
+  <circle cx="1372" cy="480" r="7" fill="#FFFFFF"/>
+
+  <!-- Institution Radio List -->
+  <rect x="982" y="502" width="194" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <circle cx="1002" cy="524" r="6" fill="#0F6CBF"/>
+  <text x="1016" y="522" class="b4-bold">Moodle Original</text>
+  <text x="1016" y="538" class="b4-muted">Default fallback</text>
+
+  <rect x="1188" y="502" width="194" height="44" rx="8" fill="#EAF2FE" stroke="#0E72ED" stroke-width="1.5"/>
+  <circle cx="1208" cy="524" r="6" fill="#003C71"/>
+  <text x="1222" y="522" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">Ariel Univ.</text>
+  <text x="1222" y="538" class="b4-muted">Active · v2 blue</text>
+
+  <rect x="982" y="556" width="194" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <circle cx="1002" cy="578" r="6" fill="#9B3B00"/>
+  <text x="1016" y="576" class="b4-bold">BGU (Proposed)</text>
+  <text x="1016" y="592" class="b4-muted">Manual palette</text>
+
+  <rect x="1188" y="556" width="194" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <circle cx="1208" cy="578" r="6" fill="#343434"/>
+  <text x="1222" y="576" class="b4-bold">TAU (Proposed)</text>
+  <text x="1222" y="592" class="b4-muted">Manual palette</text>
+
+  <!-- Appearance Segmented Control -->
+  <text x="982" y="628" class="b4-bold">Appearance Mode (Independent)</text>
+  <rect x="982" y="640" width="400" height="38" rx="8" fill="#F1F5F9" stroke="#D8DEE6"/>
+  <rect x="986" y="644" width="128" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1050" y="664" text-anchor="middle" class="b4-bold">System</text>
+  <text x="1182" y="664" text-anchor="middle" class="b4-muted">Light</text>
+  <text x="1314" y="664" text-anchor="middle" class="b4-muted">Dark (#1A1A1A)</text>
+
+  <!-- 3C: Visual Rules for Selecting Approved Institutional Themes -->
+  <g filter="url(#b4-card-shadow)">
+    <rect x="964" y="712" width="436" height="242" rx="12" fill="#FFFFFF" stroke="#D8DEE6"/>
+  </g>
+  <text x="982" y="738" class="b4-sec">INSTITUTIONAL THEME GOVERNANCE RULES</text>
+  <line x1="982" y1="748" x2="1382" y2="748" stroke="#E5E9F0"/>
+
+  <!-- Step 1 -->
+  <rect x="982" y="760" width="26" height="26" rx="13" fill="#003C71"/>
+  <text x="995" y="778" text-anchor="middle" class="b4-white">1</text>
+  <text x="1020" y="773" class="b4-bold">Read Approved CSS / Host Only</text>
+  <text x="1020" y="791" class="b4-muted">Infer from live Moodle tokens · Zero extra perms</text>
+
+  <!-- Step 2 -->
+  <line x1="995" y1="786" x2="995" y2="808" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="982" y="808" width="26" height="26" rx="13" fill="#0E72ED"/>
+  <text x="995" y="826" text-anchor="middle" class="b4-white">2</text>
+  <text x="1020" y="821" class="b4-bold">Enforce WCAG &gt;= 4.5:1 Contrast Gate</text>
+  <text x="1020" y="839" class="b4-muted">Auto-tune dark accent luminance; reject low contrast</text>
+
+  <!-- Step 3 -->
+  <line x1="995" y1="834" x2="995" y2="856" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="982" y="856" width="26" height="26" rx="13" fill="#0F6CBF"/>
+  <text x="995" y="874" text-anchor="middle" class="b4-white">3</text>
+  <text x="1020" y="869" class="b4-bold">Fallback to Moodle Original (#F98012)</text>
+  <text x="1020" y="887" class="b4-muted">Unverified campuses default cleanly until opted in</text>
+
+  <!-- Step 4 -->
+  <line x1="995" y1="882" x2="995" y2="904" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="982" y="904" width="26" height="26" rx="13" fill="#343434"/>
+  <text x="995" y="922" text-anchor="middle" class="b4-white">4</text>
+  <text x="1020" y="917" class="b4-bold">Strict Brand Boundary</text>
+  <text x="1020" y="935" class="b4-muted">Never copy campus emblems or claim affiliation</text>
+
+  <!-- Footer -->
+  <text x="40" y="982" class="b4-muted">Moodle Hoarder v3 · Design System Handoff · Concept board · live lab tokens take precedence</text>
+  <text x="1400" y="982" text-anchor="end" class="b4-bold">Board 04 of 04</text>
+</svg>

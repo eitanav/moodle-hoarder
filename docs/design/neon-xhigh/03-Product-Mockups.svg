@@ -1,0 +1,406 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    <style>
+      .b3-eyebrow { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; fill: #003C71; }
+      .b3-title { font-family: Arial, sans-serif; font-size: 22px; font-weight: 700; fill: #14181F; }
+      .b3-sub { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #4B5563; }
+      .b3-h3 { font-family: Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #14181F; }
+      .b3-bold { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #14181F; }
+      .b3-body { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #1E293B; }
+      .b3-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #5E6876; }
+      .b3-white { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+      .b3-d-bold { font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #F2F4F7; }
+      .b3-d-body { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #D1D6DF; }
+      .b3-d-muted { font-family: Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #9AA3B2; }
+    </style>
+    <filter id="b3-win-shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1600" height="1000" fill="#F2F4F7"/>
+
+  <!-- Editorial Header -->
+  <text x="36" y="34" class="b3-eyebrow">BOARD 03 / 04  ·  FULL DESKTOP PRODUCT SCREENS (HIGH-FIDELITY STATES)</text>
+  <text x="36" y="60" class="b3-title">Embedded RTL Moodle Widget, Standalone Jobs Monitor, Dark Transcript Highlights &amp; Offline Search</text>
+  <text x="1564" y="60" text-anchor="end" class="b3-muted">Custom Vector Icons Only · Zero Emoji</text>
+
+  <!-- ====================================================================== -->
+  <!-- SCREEN 01 (TOP-LEFT): MOODLE EMBEDDED WIDGET — HEBREW RTL (ARIEL)      -->
+  <!-- x = 36..786 (750w), y = 78..508 (430h)                                 -->
+  <!-- ====================================================================== -->
+  <g filter="url(#b3-win-shadow)">
+    <rect x="36" y="78" width="750" height="430" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <!-- Browser Chrome -->
+  <path d="M 36 90 A 12 12 0 0 1 48 78 L 774 78 A 12 12 0 0 1 786 90 L 786 112 L 36 112 Z" fill="#EEF1F5"/>
+  <circle cx="56" cy="95" r="5" fill="#CBD5E1"/>
+  <circle cx="74" cy="95" r="5" fill="#CBD5E1"/>
+  <circle cx="92" cy="95" r="5" fill="#CBD5E1"/>
+  <rect x="114" y="83" width="330" height="24" rx="12" fill="#FFFFFF" stroke="#D5DCE4"/>
+  <text x="128" y="99" class="b3-muted">moodle.ariel.ac.il/course/view.php?id=4821</text>
+  <rect x="520" y="83" width="252" height="24" rx="4" fill="#EAF2FE"/>
+  <text x="646" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">01 · MOODLE WIDGET (RTL)</text>
+
+  <!-- Moodle Course Banner (Ariel Navy) -->
+  <rect x="36" y="112" width="750" height="44" fill="#003C71"/>
+  <text x="768" y="139" text-anchor="end" font-family="Arial, sans-serif" font-size="16px" font-weight="700" fill="#FFFFFF">אלגוריתמים ומבני נתונים · סמסטר א׳</text>
+  <text x="54" y="139" font-family="Arial, sans-serif" font-size="13px" font-weight="400" fill="#BBD6F7">Moodle Course Page · RTL</text>
+
+  <!-- Injected Moodle Hoarder Control Strip (RTL right-edge accent) -->
+  <rect x="52" y="166" width="718" height="58" rx="8" fill="#EAF2FE" stroke="#B6D4FA"/>
+  <rect x="765" y="166" width="5" height="58" rx="2" fill="#0E72ED"/>
+  <!-- Brand + Hebrew Status on RIGHT -->
+  <g transform="translate(730, 181) scale(0.42)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="720" y="191" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#003C71">Moodle Hoarder · 14 קבצים מורשים להורדה</text>
+  <text x="720" y="211" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="400" fill="#334E68">הרשאות הקורס נשמרות · 2 פריטים מוגנים מדולגים</text>
+  <!-- Action Buttons on LEFT -->
+  <rect x="66" y="178" width="144" height="34" rx="7" fill="#0E72ED"/>
+  <text x="138" y="200" text-anchor="middle" class="b3-white">הורדת נבחרים (3)</text>
+  <rect x="220" y="178" width="106" height="34" rx="7" fill="#FFFFFF" stroke="#9FC3F5"/>
+  <text x="273" y="200" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">אינדקס קורס</text>
+
+  <!-- Left Embedded Summary Sidebar (RTL secondary column) -->
+  <rect x="52" y="236" width="194" height="258" rx="8" fill="#F8FAFC" stroke="#DCE3EC"/>
+  <text x="232" y="260" text-anchor="end" class="b3-bold">מצב סנכרון מקומי</text>
+  <line x1="66" y1="272" x2="232" y2="272" stroke="#E2E8F0"/>
+  <text x="232" y="296" text-anchor="end" font-family="Arial, sans-serif" font-size="22px" font-weight="700" fill="#003C71">68%</text>
+  <text x="66" y="294" class="b3-muted">14 / 21 קבצים</text>
+  <rect x="66" y="308" width="166" height="7" rx="3.5" fill="#DCE3EC"/>
+  <rect x="119" y="308" width="113" height="7" rx="3.5" fill="#0E72ED"/>
+  <text x="232" y="340" text-anchor="end" class="b3-muted">ייצוא נקי מפרטיות</text>
+  <!-- Clean Toggle ON -->
+  <rect x="66" y="326" width="38" height="20" rx="10" fill="#15803D"/>
+  <circle cx="94" cy="336" r="7" fill="#FFFFFF"/>
+  <line x1="66" y1="360" x2="232" y2="360" stroke="#E2E8F0"/>
+  <text x="232" y="384" text-anchor="end" class="b3-muted">קבצים זמינים: 14</text>
+  <text x="232" y="406" text-anchor="end" class="b3-muted">מוגנים לצפייה: 2</text>
+  <text x="232" y="428" text-anchor="end" class="b3-muted">עדכון אחרון: היום</text>
+  <rect x="66" y="446" width="166" height="34" rx="7" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="149" y="468" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">מוניטור משימות</text>
+
+  <!-- Right RTL Course Section & Resource List -->
+  <text x="768" y="256" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#14181F">שבוע 4 · גרפים ומסלולים קצרים</text>
+  <text x="260" y="256" class="b3-muted">4 פריטים</text>
+
+  <!-- RTL Resource Row 1: PDF Saved -->
+  <rect x="260" y="268" width="510" height="50" rx="8" fill="#FFFFFF" stroke="#D8DEE6"/>
+  <rect x="740" y="284" width="18" height="18" rx="4" fill="#0E72ED"/>
+  <path d="M 744 293 L 747.5 296.5 L 754 289.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Custom Document Vector Icon -->
+  <path d="M 714 283 L 724 283 L 728 287 L 728 303 L 714 303 Z" fill="none" stroke="#003C71" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M 724 283 L 724 287 L 728 287" fill="none" stroke="#003C71" stroke-width="1.5"/>
+  <text x="704" y="290" text-anchor="end" class="b3-bold">מצגת הרצאה 07 — אלגוריתם דייקסטרה</text>
+  <text x="704" y="309" text-anchor="end" class="b3-muted">PDF · 4.2 MB · מסונכרן מקומית</text>
+  <rect x="272" y="282" width="66" height="22" rx="4" fill="#E8F7EE"/>
+  <text x="305" y="298" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">הושלם</text>
+
+  <!-- RTL Resource Row 2: ZIP Queued -->
+  <rect x="260" y="326" width="510" height="50" rx="8" fill="#FFFFFF" stroke="#D8DEE6"/>
+  <rect x="740" y="342" width="18" height="18" rx="4" fill="#0E72ED"/>
+  <path d="M 744 351 L 747.5 354.5 L 754 347.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Custom Archive Folder Icon -->
+  <path d="M 712 343 L 718 343 L 720 346 L 730 346 L 730 360 L 712 360 Z" fill="none" stroke="#0E72ED" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="704" y="348" text-anchor="end" class="b3-bold">תרגול 04 — פתרון ודוגמאות קוד</text>
+  <text x="704" y="367" text-anchor="end" class="b3-muted">ZIP · 1.8 MB · בתור להורדה</text>
+  <rect x="272" y="340" width="66" height="22" rx="4" fill="#EAF2FE"/>
+  <text x="305" y="356" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#003C71">בתור</text>
+
+  <!-- RTL Resource Row 3: Authorized Recording -->
+  <rect x="260" y="384" width="510" height="50" rx="8" fill="#FFFFFF" stroke="#D8DEE6"/>
+  <rect x="740" y="400" width="18" height="18" rx="4" fill="#0E72ED"/>
+  <path d="M 744 409 L 747.5 412.5 L 754 405.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Custom Video Play Box Icon -->
+  <rect x="712" y="401" width="18" height="14" rx="2.5" fill="none" stroke="#003C71" stroke-width="1.6"/>
+  <polygon points="719,405 725,408 719,411" fill="#003C71"/>
+  <text x="704" y="406" text-anchor="end" class="b3-bold">הקלטת הרצאה 07 (מורשית להורדה)</text>
+  <text x="704" y="425" text-anchor="end" class="b3-muted">MP4 · 142 MB · כולל כתוביות VTT</text>
+  <rect x="272" y="398" width="66" height="22" rx="4" fill="#F1F5F9"/>
+  <text x="305" y="414" text-anchor="middle" class="b3-bold">זמין</text>
+
+  <!-- RTL Resource Row 4: Restricted (Skipped safely) -->
+  <rect x="260" y="442" width="510" height="52" rx="8" fill="#FAFAFB" stroke="#E2E8F0" stroke-dasharray="4 3"/>
+  <!-- Custom Lock Icon -->
+  <rect x="742" y="466" width="14" height="11" rx="2" fill="none" stroke="#B91C1C" stroke-width="1.6"/>
+  <path d="M 745 466 L 745 462 A 4 4 0 0 1 753 462 L 753 466" fill="none" stroke="#B91C1C" stroke-width="1.6"/>
+  <text x="726" y="465" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#64748B">בחינה לדוגמה — צפייה בדפדפן בלבד</text>
+  <text x="726" y="484" text-anchor="end" class="b3-muted">הורדה חסומה ע״י המערכת · המגבלה נשמרת</text>
+  <rect x="272" y="456" width="94" height="22" rx="4" fill="#FEE2E2"/>
+  <text x="319" y="472" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B91C1C">מוגן · מדולג</text>
+
+  <!-- ====================================================================== -->
+  <!-- SCREEN 02 (TOP-RIGHT): STANDALONE JOBS MONITOR (BOOST LIGHT)           -->
+  <!-- x = 814..1564 (750w), y = 78..508 (430h)                               -->
+  <!-- ====================================================================== -->
+  <g filter="url(#b3-win-shadow)">
+    <rect x="814" y="78" width="750" height="430" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <path d="M 814 90 A 12 12 0 0 1 826 78 L 1552 78 A 12 12 0 0 1 1564 90 L 1564 112 L 814 112 Z" fill="#EEF1F5"/>
+  <circle cx="834" cy="95" r="5" fill="#CBD5E1"/>
+  <circle cx="852" cy="95" r="5" fill="#CBD5E1"/>
+  <circle cx="870" cy="95" r="5" fill="#CBD5E1"/>
+  <text x="892" y="100" class="b3-bold">Moodle Hoarder — Jobs Monitor</text>
+  <rect x="1286" y="83" width="264" height="24" rx="4" fill="#EBF4FC"/>
+  <text x="1418" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0F6CBF">02 · STANDALONE JOBS MONITOR</text>
+
+  <!-- App Header Bar -->
+  <g transform="translate(832, 126) scale(0.4)">
+    <path d="M 32 6 L 60 19 L 32 32 L 4 19 Z" fill="#F98012"/>
+    <path d="M 55 21.5 L 55 34" fill="none" stroke="#F98012" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="55" cy="37" r="3" fill="#F98012"/>
+    <path d="M 12 26.5 L 32 35.8 L 52 26.5 L 52 48 C 52 53.5 47.5 58 42 58 L 22 58 C 16.5 58 12 53.5 12 48 Z" fill="#282828"/>
+    <path d="M 32 39 L 32 49.5 M 24.5 44.5 L 32 52 L 39.5 44.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="868" y="144" font-family="Arial, sans-serif" font-size="16px" font-weight="700" fill="#14181F">Download Queue</text>
+  <rect x="1008" y="128" width="124" height="24" rx="4" fill="#EBF4FC"/>
+  <text x="1070" y="145" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0F6CBF">Original · Auto</text>
+
+  <rect x="1264" y="122" width="96" height="34" rx="7" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1312" y="144" text-anchor="middle" class="b3-bold">Pause All</text>
+  <rect x="1370" y="122" width="178" height="34" rx="7" fill="#0F6CBF"/>
+  <text x="1459" y="144" text-anchor="middle" class="b3-white">Privacy-Clean Export</text>
+  <line x1="814" y1="166" x2="1564" y2="166" stroke="#E2E8F0"/>
+
+  <!-- 4 KPI Cards -->
+  <rect x="830" y="176" width="170" height="54" rx="8" fill="#F8FBFF" stroke="#CBE1F8"/>
+  <text x="844" y="196" class="b3-muted">Active Jobs</text>
+  <text x="844" y="218" font-family="Arial, sans-serif" font-size="15px" font-weight="700" fill="#0F6CBF">2 · 3.4 MB/s</text>
+
+  <rect x="1012" y="176" width="170" height="54" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="1026" y="196" class="b3-muted">Resumable</text>
+  <text x="1026" y="218" font-family="Arial, sans-serif" font-size="15px" font-weight="700" fill="#92400E">1 checkpoint</text>
+
+  <rect x="1194" y="176" width="170" height="54" rx="8" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <text x="1208" y="196" class="b3-muted">Completed</text>
+  <text x="1208" y="218" font-family="Arial, sans-serif" font-size="15px" font-weight="700" fill="#166534">47 · 612 MB</text>
+
+  <rect x="1376" y="176" width="172" height="54" rx="8" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="1390" y="196" class="b3-muted">Restricted</text>
+  <text x="1390" y="218" font-family="Arial, sans-serif" font-size="15px" font-weight="700" fill="#B91C1C">3 skipped</text>
+
+  <!-- Table Header -->
+  <rect x="830" y="242" width="718" height="30" rx="6" fill="#F4F6F8"/>
+  <text x="844" y="262" class="b3-bold">Course / Asset</text>
+  <text x="1144" y="262" class="b3-bold">State</text>
+  <text x="1272" y="262" class="b3-bold">Progress</text>
+  <text x="1484" y="262" class="b3-bold">Action</text>
+
+  <!-- Job Row 1: Downloading -->
+  <rect x="830" y="278" width="718" height="52" rx="7" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="844" y="300" class="b3-bold">CS-204 · Lecture_07_Slides_Pack</text>
+  <text x="844" y="319" class="b3-muted">14 / 19 permitted files · Resumable</text>
+  <rect x="1144" y="292" width="106" height="24" rx="4" fill="#EBF4FC"/>
+  <text x="1197" y="309" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0F6CBF">Downloading</text>
+  <rect x="1272" y="296" width="144" height="7" rx="3.5" fill="#DCE3EC"/>
+  <rect x="1272" y="296" width="106" height="7" rx="3.5" fill="#0F6CBF"/>
+  <text x="1272" y="319" class="b3-muted">74% · 118 / 160 MB</text>
+  <rect x="1484" y="290" width="52" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="1504" y="298" width="3.5" height="12" rx="1" fill="#334155"/>
+  <rect x="1512" y="298" width="3.5" height="12" rx="1" fill="#334155"/>
+
+  <!-- Job Row 2: Downloading Video -->
+  <rect x="830" y="336" width="718" height="52" rx="7" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="844" y="358" class="b3-bold">STAT-118 · Week_05_Recitation.mp4</text>
+  <text x="844" y="377" class="b3-muted">Permitted recording · 1.2 MB/s</text>
+  <rect x="1144" y="350" width="106" height="24" rx="4" fill="#EBF4FC"/>
+  <text x="1197" y="367" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0F6CBF">Downloading</text>
+  <rect x="1272" y="354" width="144" height="7" rx="3.5" fill="#DCE3EC"/>
+  <rect x="1272" y="354" width="55" height="7" rx="3.5" fill="#0F6CBF"/>
+  <text x="1272" y="377" class="b3-muted">38% · 86 / 224 MB</text>
+  <rect x="1484" y="348" width="52" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="1504" y="356" width="3.5" height="12" rx="1" fill="#334155"/>
+  <rect x="1512" y="356" width="3.5" height="12" rx="1" fill="#334155"/>
+
+  <!-- Job Row 3: Paused / Resumable -->
+  <rect x="830" y="394" width="718" height="52" rx="7" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="844" y="416" class="b3-bold">HIST-210 · Seminar_Readings_Bundle</text>
+  <text x="844" y="435" class="b3-muted">Paused by user · Byte range saved</text>
+  <rect x="1144" y="408" width="106" height="24" rx="4" fill="#FEF3C7"/>
+  <text x="1197" y="425" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#92400E">Paused</text>
+  <rect x="1272" y="412" width="144" height="7" rx="3.5" fill="#F3E8CC"/>
+  <rect x="1272" y="412" width="75" height="7" rx="3.5" fill="#D97706"/>
+  <text x="1272" y="435" class="b3-muted">52% · Resume ready</text>
+  <rect x="1484" y="406" width="52" height="28" rx="6" fill="#EBF4FC" stroke="#93C5FD"/>
+  <polygon points="1505,414 1517,420 1505,426" fill="#0F6CBF"/>
+
+  <!-- Job Row 4: Restricted / Skipped -->
+  <rect x="830" y="452" width="718" height="46" rx="7" fill="#FAFAFB" stroke="#E2E8F0"/>
+  <text x="844" y="473" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#64748B">CS-204 · Midterm_Protected_PDF</text>
+  <text x="844" y="490" class="b3-muted">Server blocks download · Not fetched</text>
+  <rect x="1144" y="463" width="106" height="24" rx="4" fill="#FEE2E2"/>
+  <text x="1197" y="480" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#B91C1C">Restricted</text>
+  <text x="1272" y="480" class="b3-muted">Policy respected</text>
+  <circle cx="1510" cy="475" r="9" fill="none" stroke="#64748B" stroke-width="1.5"/>
+  <text x="1510" y="480" text-anchor="middle" class="b3-muted">i</text>
+
+  <!-- ====================================================================== -->
+  <!-- SCREEN 03 (BOTTOM-LEFT): TRANSCRIPT HIGHLIGHTS — DARK MODE (#1A1A1A)   -->
+  <!-- x = 36..786 (750w), y = 532..962 (430h)                                -->
+  <!-- ====================================================================== -->
+  <g filter="url(#b3-win-shadow)">
+    <rect x="36" y="532" width="750" height="430" rx="12" fill="#1A1A1A" stroke="#33373D"/>
+  </g>
+  <path d="M 36 544 A 12 12 0 0 1 48 532 L 774 532 A 12 12 0 0 1 786 544 L 786 566 L 36 566 Z" fill="#121417"/>
+  <circle cx="56" cy="549" r="5" fill="#3A3F47"/>
+  <circle cx="74" cy="549" r="5" fill="#3A3F47"/>
+  <circle cx="92" cy="549" r="5" fill="#3A3F47"/>
+  <text x="114" y="554" class="b3-d-bold">Moodle Hoarder — Transcript Highlights</text>
+  <rect x="498" y="537" width="274" height="24" rx="4" fill="#1E293B"/>
+  <text x="635" y="554" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#82BCFF">03 · TRANSCRIPT HIGHLIGHTS (DARK)</text>
+
+  <!-- Mandatory Unconfirmed Heuristic Disclaimer Banner -->
+  <rect x="52" y="576" width="718" height="40" rx="7" fill="#2F230E" stroke="#92400E"/>
+  <rect x="52" y="576" width="4" height="40" rx="2" fill="#F59E0B"/>
+  <!-- Custom Triangle Alert Icon -->
+  <path d="M 74 587 L 83 603 L 65 603 Z" fill="none" stroke="#FCD34D" stroke-width="1.6" stroke-linejoin="round"/>
+  <line x1="74" y1="592" x2="74" y2="597" stroke="#FCD34D" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="74" cy="600" r="1" fill="#FCD34D"/>
+  <text x="94" y="601" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#FDE68A">Heuristic candidate highlights only — NOT confirmed by lecturer. Verify with syllabus.</text>
+
+  <!-- Left Context & Timeline Column (Dark) -->
+  <rect x="52" y="628" width="218" height="320" rx="8" fill="#22252A" stroke="#343942"/>
+  <text x="68" y="654" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#F2F4F7">CS-204 Algorithms</text>
+  <text x="68" y="674" class="b3-d-muted">Lecture 07 · 54:18</text>
+
+  <!-- Audio Scrubber with Candidate Ticks -->
+  <rect x="68" y="690" width="186" height="48" rx="6" fill="#181B1F" stroke="#30353E"/>
+  <polygon points="80,707 90,713 80,719" fill="#5EA4FF"/>
+  <rect x="100" y="711" width="140" height="4" rx="2" fill="#343942"/>
+  <rect x="100" y="711" width="48" height="4" rx="2" fill="#5EA4FF"/>
+  <!-- Heuristic amber timeline markers -->
+  <rect x="147" y="707" width="3" height="12" rx="1" fill="#F59E0B"/>
+  <rect x="200" y="707" width="3" height="12" rx="1" fill="#F59E0B"/>
+  <text x="100" y="732" class="b3-d-muted">18:42 / 54:18</text>
+
+  <!-- Filter Chips -->
+  <text x="68" y="762" class="b3-d-muted">Candidate Signals</text>
+  <rect x="68" y="772" width="186" height="28" rx="6" fill="#1D3354" stroke="#3B6BB5"/>
+  <text x="80" y="791" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#93C5FD">All Candidates (4)</text>
+  <rect x="68" y="808" width="186" height="28" rx="6" fill="#2A2E35" stroke="#3A404A"/>
+  <text x="80" y="827" class="b3-d-body">Review / Exam Cue (2)</text>
+  <rect x="68" y="844" width="186" height="28" rx="6" fill="#2A2E35" stroke="#3A404A"/>
+  <text x="80" y="863" class="b3-d-body">Key Definition (2)</text>
+
+  <text x="68" y="896" class="b3-d-muted">Local VTT · On-device</text>
+  <rect x="68" y="906" width="186" height="32" rx="7" fill="#5EA4FF"/>
+  <text x="161" y="927" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#0B1929">Export Clean Notes</text>
+
+  <!-- Right Timestamped Transcript Segments -->
+  <!-- Segment 1: Heuristic Candidate -->
+  <rect x="284" y="628" width="486" height="104" rx="8" fill="#24282E" stroke="#3A404A"/>
+  <rect x="284" y="628" width="4" height="104" rx="2" fill="#F59E0B"/>
+  <rect x="300" y="640" width="56" height="22" rx="4" fill="#172546"/>
+  <text x="328" y="656" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#93C5FD">18:42</text>
+  <rect x="366" y="640" width="234" height="22" rx="4" fill="#3B2B0F"/>
+  <text x="483" y="656" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#FCD34D">Heuristic candidate · Unconfirmed</text>
+  <text x="756" y="656" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#5EA4FF">Jump</text>
+  <text x="300" y="683" class="b3-d-body">"Notice how Dijkstra fails when negative edge weights exist;</text>
+  <text x="300" y="702" class="b3-d-body">expect a graph trade-off comparison in the next review set."</text>
+  <text x="300" y="722" class="b3-d-muted">Trigger: phrase cue ("expect ... review") · Not lecturer-verified</text>
+
+  <!-- Segment 2: Neutral Context Segment -->
+  <rect x="284" y="742" width="486" height="90" rx="8" fill="#1F2227" stroke="#2F343C"/>
+  <rect x="300" y="754" width="56" height="22" rx="4" fill="#2A2E35"/>
+  <text x="328" y="770" text-anchor="middle" class="b3-d-muted">24:15</text>
+  <text x="366" y="770" class="b3-d-muted">Standard transcript segment</text>
+  <text x="300" y="797" class="b3-d-muted">"Bellman-Ford relaxes every edge V minus one times to detect</text>
+  <text x="300" y="816" class="b3-d-muted">reachable negative cycles in O(V·E) worst-case runtime."</text>
+
+  <!-- Segment 3: Heuristic Candidate -->
+  <rect x="284" y="842" width="486" height="106" rx="8" fill="#24282E" stroke="#3A404A"/>
+  <rect x="284" y="842" width="4" height="106" rx="2" fill="#F59E0B"/>
+  <rect x="300" y="854" width="56" height="22" rx="4" fill="#172546"/>
+  <text x="328" y="870" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#93C5FD">39:08</text>
+  <rect x="366" y="854" width="234" height="22" rx="4" fill="#3B2B0F"/>
+  <text x="483" y="870" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#FCD34D">Heuristic candidate · Unconfirmed</text>
+  <text x="756" y="870" text-anchor="end" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#5EA4FF">Jump</text>
+  <text x="300" y="897" class="b3-d-body">"Key invariant: once a vertex leaves the min-heap with non-</text>
+  <text x="300" y="916" class="b3-d-body">negative weights, its shortest distance estimate is final."</text>
+  <text x="300" y="936" class="b3-d-muted">Trigger: definition marker ("Key invariant") · Local score 0.84</text>
+
+  <!-- ====================================================================== -->
+  <!-- SCREEN 04 (BOTTOM-RIGHT): OFFLINE ARCHIVE SEARCH (BGU PROPOSED THEME)  -->
+  <!-- x = 814..1564 (750w), y = 532..962 (430h)                              -->
+  <!-- ====================================================================== -->
+  <g filter="url(#b3-win-shadow)">
+    <rect x="814" y="532" width="750" height="430" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
+  </g>
+  <path d="M 814 544 A 12 12 0 0 1 826 532 L 1552 532 A 12 12 0 0 1 1564 544 L 1564 566 L 814 566 Z" fill="#EEF1F5"/>
+  <circle cx="834" cy="549" r="5" fill="#CBD5E1"/>
+  <circle cx="852" cy="549" r="5" fill="#CBD5E1"/>
+  <circle cx="870" cy="549" r="5" fill="#CBD5E1"/>
+  <text x="892" y="554" class="b3-bold">Moodle Hoarder — Offline Course Index</text>
+  <rect x="1296" y="537" width="254" height="24" rx="4" fill="#FDF1EA"/>
+  <text x="1423" y="554" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9B3B00">04 · OFFLINE ARCHIVE SEARCH</text>
+
+  <!-- Search Box & Privacy Export -->
+  <rect x="830" y="578" width="564" height="38" rx="8" fill="#FFFFFF" stroke="#9B3B00" stroke-width="1.8"/>
+  <circle cx="849" cy="596" r="5.5" fill="none" stroke="#9B3B00" stroke-width="1.7"/>
+  <line x1="853" y1="600" x2="858" y2="605" stroke="#9B3B00" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="868" y="602" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#14181F">dynamic programming memoization</text>
+  <text x="1380" y="602" text-anchor="end" class="b3-muted">14 hits</text>
+
+  <rect x="1406" y="578" width="142" height="38" rx="8" fill="#9B3B00"/>
+  <text x="1477" y="602" text-anchor="middle" class="b3-white">Export Clean</text>
+
+  <!-- Filter Chips Bar -->
+  <rect x="830" y="626" width="184" height="28" rx="14" fill="#E8F7EE" stroke="#BBF7D0"/>
+  <circle cx="846" cy="640" r="4" fill="#15803D"/>
+  <text x="858" y="645" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">Offline Local · 142</text>
+
+  <rect x="1024" y="626" width="96" height="28" rx="14" fill="#9B3B00"/>
+  <text x="1072" y="645" text-anchor="middle" class="b3-white">All (14)</text>
+
+  <rect x="1130" y="626" width="112" height="28" rx="14" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="1186" y="645" text-anchor="middle" class="b3-bold">Slides (8)</text>
+
+  <rect x="1252" y="626" width="140" height="28" rx="14" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="1322" y="645" text-anchor="middle" class="b3-bold">Transcripts (4)</text>
+
+  <rect x="1402" y="626" width="114" height="28" rx="14" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="1459" y="645" text-anchor="middle" class="b3-bold">Code (2)</text>
+
+  <!-- Search Result Card 1: PDF Match -->
+  <rect x="830" y="666" width="718" height="86" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="830" y="666" width="4" height="86" rx="2" fill="#9B3B00"/>
+  <path d="M 848 680 L 858 680 L 862 684 L 862 698 L 848 698 Z" fill="none" stroke="#9B3B00" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="872" y="693" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#14181F">Lecture_09_Dynamic_Programming.pdf</text>
+  <rect x="1396" y="677" width="138" height="22" rx="4" fill="#FDF1EA"/>
+  <text x="1465" y="693" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#9B3B00">Page 14 · Exact</text>
+  <text x="848" y="714" class="b3-muted">CS-204 Algorithms · Saved Dec 18 · Offline verified (no network needed)</text>
+  <rect x="920" y="724" width="90" height="19" rx="3" fill="#FDF1EA"/>
+  <text x="848" y="738" class="b3-body">"...top-down memoization caches overlapping subproblem states in O(n)..."</text>
+
+  <!-- Search Result Card 2: Transcript Heuristic Match -->
+  <rect x="830" y="762" width="718" height="86" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="846" y="778" width="18" height="14" rx="2.5" fill="none" stroke="#92400E" stroke-width="1.6"/>
+  <line x1="850" y1="783" x2="860" y2="783" stroke="#92400E" stroke-width="1.5"/>
+  <line x1="850" y1="787" x2="857" y2="787" stroke="#92400E" stroke-width="1.5"/>
+  <text x="872" y="789" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#14181F">Recitation_06_DP_Walkthrough.vtt</text>
+  <rect x="1366" y="773" width="168" height="22" rx="4" fill="#FEF3C7"/>
+  <text x="1450" y="789" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#92400E">22:14 · Unconfirmed</text>
+  <text x="848" y="810" class="b3-muted">CS-204 Algorithms · Local caption · Heuristic candidate (not confirmed)</text>
+  <rect x="1038" y="820" width="90" height="19" rx="3" fill="#FEF3C7"/>
+  <text x="848" y="834" class="b3-body">"...compare bottom-up tabulation versus memoization stack depth..."</text>
+
+  <!-- Search Result Card 3: Code Starter ZIP -->
+  <rect x="830" y="858" width="718" height="90" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <path d="M 852 876 L 847 881 L 852 886 M 858 876 L 863 881 L 858 886" fill="none" stroke="#166534" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="872" y="885" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#14181F">Lab_05_Knapsack_Starter.zip</text>
+  <rect x="1386" y="869" width="148" height="22" rx="4" fill="#E8F7EE"/>
+  <text x="1460" y="885" text-anchor="middle" font-family="Arial, sans-serif" font-size="13px" font-weight="700" fill="#166534">Privacy-Clean</text>
+  <text x="848" y="906" class="b3-muted">EE-312 Digital Systems · 420 KB · Stripped personal metadata &amp; cookies</text>
+  <rect x="974" y="916" width="146" height="19" rx="3" fill="#FDF1EA"/>
+  <text x="848" y="930" class="b3-body">"...README.md: baseline dynamic programming recurrence unit tests..."</text>
+
+  <!-- Footer -->
+  <text x="36" y="986" class="b3-muted">Board 03 of 04 · Desktop UI Mockups · Shows Hebrew RTL widget, resumable queue, unconfirmed heuristic warning &amp; offline index</text>
+  <text x="1564" y="986" text-anchor="end" class="b3-bold">Board 03 of 04</text>
+</svg>
