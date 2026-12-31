@@ -9,14 +9,14 @@ import sys
 from .debug_report import write_debug_report
 from .diagnostics import collect_cuda_diagnostics
 from .engine import DEFAULT_MODEL, RECOMMENDED_MODELS, transcribe_file
-from .model_manager import download_model
+from .model_manager import choose_model, download_model
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Transcribe course recordings locally with faster-whisper.")
     parser.add_argument("input", type=Path, nargs="?", help="Audio/video file to transcribe, for example lecture.mp4")
     parser.add_argument("--out", type=Path, default=None, help="Output directory. Default: ./transcripts next to the input file")
-    parser.add_argument("--model", default=DEFAULT_MODEL, choices=RECOMMENDED_MODELS, help="Whisper model to download/use")
+    parser.add_argument("--model", default=DEFAULT_MODEL, choices=RECOMMENDED_MODELS, help="Model to use. auto picks one for the language and this computer")
     parser.add_argument("--language", default="he", help="Language code. Use he for Hebrew, or empty string for auto-detect")
     parser.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"], help="Use cuda for NVIDIA GPU, cpu for CPU")
     parser.add_argument(
@@ -28,11 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--beam-size", default=5, type=int, help="Higher can improve quality but is slower")
     parser.add_argument("--diagnose-gpu", action="store_true", help="Print CUDA/NVIDIA diagnostics and exit")
     parser.add_argument("--download-model", action="store_true", help="Download/cache the selected model and exit")
-    parser.add_argument(
-        "--no-preprocess-audio",
-        action="store_true",
-        help="Skip the ffmpeg WAV preparation step and pass the input directly to faster-whisper",
-    )
+    parser.add_argument("--title", default="", help="Course name, helps with the names and terms of the subject")
+    parser.add_argument("--terms", default="", help="Terms of the course, separated by commas")
     parser.add_argument(
         "--debug-report",
         type=Path,
@@ -67,7 +64,7 @@ def _run(argv: list[str] | None) -> int:
             print("  " + line)
         return 0
     if args.download_model:
-        path = download_model(args.model, progress=lambda message: print(message, flush=True))
+        path = download_model(choose_model(args.model, language=args.language, gpu=args.device != "cpu"), progress=lambda message: print(message, flush=True))
         print(f"model_cache: {path}")
         return 0
     if args.debug_report and args.input is None:
@@ -79,7 +76,6 @@ def _run(argv: list[str] | None) -> int:
                 "device": args.device,
                 "compute_type": args.compute_type,
                 "beam_size": args.beam_size,
-                "preprocess_audio": not args.no_preprocess_audio,
             },
         )
         print(f"debug_report: {path}")
@@ -101,12 +97,11 @@ def _run(argv: list[str] | None) -> int:
                 "device": args.device,
                 "compute_type": args.compute_type,
                 "beam_size": args.beam_size,
-                "preprocess_audio": not args.no_preprocess_audio,
             },
         )
         print(f"debug_report: {path}")
 
-    paths = transcribe_file(
+    result = transcribe_file(
         input_path=args.input,
         output_dir=args.out,
         model_name=args.model,
@@ -115,9 +110,10 @@ def _run(argv: list[str] | None) -> int:
         compute_type=args.compute_type,
         beam_size=args.beam_size,
         progress=log,
-        preprocess_audio=not args.no_preprocess_audio,
+        title=args.title,
+        terms=args.terms.split(","),
     )
-    for kind, path in paths.items():
+    for kind, path in result.paths.items():
         print(f"{kind}: {path}")
     return 0
 

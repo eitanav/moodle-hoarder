@@ -26,7 +26,6 @@ INTERESTING_PACKAGES = [
     "huggingface-hub",
     "tokenizers",
     "imageio-ffmpeg",
-    "tkinterdnd2",
 ]
 
 
@@ -133,7 +132,6 @@ def _python_module_checks() -> dict[str, Any]:
         "av.audio.resampler",
         "av.audio.frame",
         "imageio_ffmpeg",
-        "tkinterdnd2",
     ]:
         try:
             spec = importlib.util.find_spec(module)

@@ -45,7 +45,9 @@ class ModelManagerTests(unittest.TestCase):
             return download_model("small", progress=messages.append), messages
 
     def test_download_progress_units(self):
-        def snapshot_download(repo_id, tqdm_class):
+        def snapshot_download(repo_id, tqdm_class=None, local_files_only=False, **_):
+            if local_files_only:
+                raise FileNotFoundError("not in the cache")
             tqdm_class(total=4).update(1)
             tqdm_class(total=2_000_000, unit="B").update(1_000_000)
             return "/cache/model"
@@ -55,12 +57,31 @@ class ModelManagerTests(unittest.TestCase):
         self.assertIn("Model download progress: 1/4 files (25.0%).", messages)
         self.assertIn("Model download progress: 1/2 MB (50.0%).", messages)
 
+    def test_nothing_goes_online_when_the_model_is_here(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            asked = []
+
+            def snapshot_download(repo_id, local_files_only=False, **_):
+                asked.append(local_files_only)
+                return folder
+
+            for name in ("config.json", "vocabulary.json"):
+                (Path(folder) / name).touch()
+            self._download(snapshot_download)
+            self.assertEqual(asked, [True, False], "model.bin is missing, so it is not complete")
+            (Path(folder) / "model.bin").touch()
+            asked.clear()
+            self.assertEqual(self._download(snapshot_download)[0], Path(folder))
+            self.assertEqual(asked, [True])
+
     def test_download_errors(self):
         class Cancel(Exception):
             pass
 
         def failing_with(error):
-            def snapshot_download(repo_id, tqdm_class):
+            def snapshot_download(repo_id, **_):
                 raise error
 
             return snapshot_download

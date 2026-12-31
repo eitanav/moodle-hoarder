@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import atexit
 from collections.abc import Callable
-import functools
 from pathlib import Path
 import importlib.util
 import re
@@ -49,7 +48,7 @@ def _resolve_ffmpeg_executable() -> str:
     if importlib.util.find_spec("imageio_ffmpeg") is None:
         requirements_path = Path(__file__).resolve().parents[1] / "requirements.txt"
         raise RuntimeError(
-            "ffmpeg was not found. Run transcriber\\run_gui_windows.bat to install bundled ffmpeg support, "
+            "ffmpeg was not found. Run transcriber\\run_web_windows.bat to install bundled ffmpeg support, "
             f"or install manually with: {sys.executable} -m pip install -r {requirements_path}"
         )
     import imageio_ffmpeg
@@ -60,9 +59,9 @@ def _resolve_ffmpeg_executable() -> str:
 # ffmpeg stderr fragment -> what it means for the person looking at the screen.
 _FFMPEG_HINTS = (
     ("does not contain any stream", "בקובץ הזה אין פס קול, ולכן אין מה לתמלל."),
-    ("moov atom not found", "הקובץ קטוע — כנראה שההורדה שלו לא הושלמה. הורד אותו מחדש ונסה שוב."),
-    ("no space left on device", "אין מספיק מקום פנוי בדיסק לקובץ האודיו הזמני. פנה מקום ונסה שוב."),
-    ("invalid data found", "הקובץ פגום או שאינו קובץ אודיו/וידאו. נסה להוריד אותו מחדש."),
+    ("moov atom not found", "הקובץ קטוע, כנראה כי ההורדה שלו לא הושלמה. כדאי להוריד אותו שוב."),
+    ("no space left on device", "אין מספיק מקום פנוי בדיסק לקובץ הקול הזמני. צריך לפנות מקום ולנסות שוב."),
+    ("invalid data found", "הקובץ פגום, או שהוא לא קובץ וידאו או קול. כדאי להוריד אותו שוב."),
 )
 
 
@@ -85,11 +84,22 @@ def _stop_process(process: subprocess.Popen) -> None:
         pass
 
 
+_running: set[subprocess.Popen] = set()
+
+
+@atexit.register
+def stop_ffmpeg() -> None:
+    for process in list(_running):
+        _stop_process(process)
+
+
 def prepare_audio_for_transcription(
     *,
     input_path: Path,
     work_dir: Path,
     progress: ProgressCallback | None = None,
+    on_time: Callable[[float, float], None] | None = None,
+    on_duration: Callable[[float], None] | None = None,
 ) -> Path:
     """Convert any supported media file to mono 16 kHz WAV before Whisper decoding.
 
@@ -100,7 +110,7 @@ def prepare_audio_for_transcription(
 
     ffmpeg = _resolve_ffmpeg_executable()
     # Fixed short name: a long source name plus a suffix can exceed the OS limit.
-    output_path = work_dir / "audio.16k.wav"
+    output_path = work_dir / "audio.part"
     command = [
         ffmpeg,
         "-hide_banner",
@@ -109,6 +119,10 @@ def prepare_audio_for_transcription(
         "-i",
         str(input_path),
         "-vn",
+        # Fill gaps and a late start of the sound with silence. Without it every
+        # time after a gap is too early compared with the video.
+        "-af",
+        "aresample=async=1:first_pts=0",
         "-ac",
         "1",
         "-ar",
@@ -124,7 +138,7 @@ def prepare_audio_for_transcription(
 
     started_at = time.monotonic()
     duration: float | None = None
-    last_reported_second = -10.0
+    last_reported_second = -60.0
     process = subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,
@@ -135,10 +149,9 @@ def prepare_audio_for_transcription(
         errors="replace",
     )
     stderr_tail: list[str] = []
-    # The progress callback raises to cancel, and the GUI window can be closed at
-    # any point. In both cases ffmpeg must not keep converting in the background.
-    stop = functools.partial(_stop_process, process)
-    atexit.register(stop)
+    # A callback raises to cancel, and the process can end at any point. In both
+    # cases ffmpeg must not keep converting in the background.
+    _running.add(process)
     try:
         assert process.stderr is not None
         for raw_line in process.stderr:
@@ -149,10 +162,14 @@ def prepare_audio_for_transcription(
             parsed_duration = parse_ffmpeg_duration(line)
             if parsed_duration:
                 duration = parsed_duration
+                if on_duration:
+                    on_duration(duration)
                 if progress:
                     progress(f"Audio/video duration detected: {duration / 60:0.1f} minutes.")
             progress_time = parse_ffmpeg_progress_time(line)
-            if progress_time is not None and progress_time - last_reported_second >= 10:
+            if progress_time is not None and on_time:
+                on_time(progress_time, duration or 0.0)
+            if progress_time is not None and progress_time - last_reported_second >= 60:
                 last_reported_second = progress_time
                 if progress:
                     if duration:
@@ -162,10 +179,10 @@ def prepare_audio_for_transcription(
                         progress(f"Prepared audio through {progress_time:0.1f}s.")
         return_code = process.wait()
     finally:
-        stop()
+        _stop_process(process)
+        _running.discard(process)
         if process.stderr is not None:
             process.stderr.close()
-        atexit.unregister(stop)
 
     if return_code != 0 or not output_path.exists() or output_path.stat().st_size == 0:
         tail = "\n".join(stderr_tail) if stderr_tail else "No ffmpeg stderr output captured."

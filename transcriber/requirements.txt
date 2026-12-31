@@ -1,4 +1,5 @@
 faster-whisper>=1.1.0
+numpy>=1.24
 imageio-ffmpeg>=0.5.1
 # CUDA runtime DLLs that cuBLAS/cuDNN depend on transitively (cudart, nvJitLink).
 # faster-whisper/CTranslate2 do not pull these in on their own; without them,
@@ -9,7 +10,5 @@ nvidia-nvjitlink-cu12>=12.9.0; sys_platform == "win32"
 nvidia-cuda-nvrtc-cu12>=12.9.0; sys_platform == "win32"
 nvidia-cublas-cu12>=12.9.0; sys_platform == "win32"
 nvidia-cudnn-cu12>=9.0.0; sys_platform == "win32"
-# Optional, enables drag-and-drop in the GUI when installed.
-tkinterdnd2>=0.4.2
 huggingface-hub>=0.23.0
 tqdm>=4.66.0

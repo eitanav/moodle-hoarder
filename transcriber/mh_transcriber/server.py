@@ -3,17 +3,19 @@
 A small standard-library HTTP server that serves a browser UI (matching the
 extension theme) and exposes a JSON API for:
 
-* warehouses (מחסנים) — named collections of media files,
+* warehouses — named collections of media files,
 * drag-and-drop / uploaded files queued per warehouse,
-* sequential transcription of a warehouse with live progress (SSE),
+* sequential transcription of warehouses with live progress (SSE),
 * a configurable output location and output formats,
 * persistent settings (model / device / compute / language / theme).
 
-The actual speech-to-text work is delegated to :func:`engine.transcribe_file`,
-so no transcription dependency is needed just to run the server. Everything is
-bound to localhost; recordings never leave the machine. Because any web page in
-the user's browser can also send requests to localhost, every request must carry
-our own Host and, when the browser sends one, our own Origin.
+The speech-to-text work runs in a process of its own (``worker.py``), so no
+transcription dependency is needed just to run the server, and the server
+survives when a CUDA library takes that process down. Everything is bound to
+localhost; recordings never leave the machine. Because any web page in the
+user's browser can also send requests to localhost, every request must carry our
+own Host and, when the browser sends one, our own Origin. The browser extension
+has its own paths and its own rules, see ``extension_api.py``.
 """
 
 from __future__ import annotations
@@ -24,11 +26,9 @@ import json
 import mimetypes
 import os
 import queue
-import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import traceback
@@ -43,8 +43,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlparse, urlsplit
 
-from .engine import DEFAULT_MODEL, RECOMMENDED_MODELS, transcribe_file
+from . import extension_api
+from .checkpoint import remove_old
+from .engine import DEFAULT_MODEL, RECOMMENDED_MODELS, Stopped
 from .formatters import SUPPORTED_FORMATS
+from .pairing import Pairing
+from .worker import Worker
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 DATA_DIR = Path.home() / ".moodle-hoarder-transcriber"
@@ -55,7 +59,6 @@ DEFAULT_OUTPUT_DIR = Path.home() / "MoodleHoarder" / "Transcripts"
 DEVICES = ["auto", "cuda", "cpu"]
 COMPUTE_TYPES = ["auto", "float16", "int8_float16", "int8", "float32"]
 THEMES = ["system", "light", "dark"]
-ACCENTS = ["pink", "blue"]
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "output_dir": str(DEFAULT_OUTPUT_DIR),
@@ -65,17 +68,16 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "device": "auto",
     "compute_type": "auto",
     "beam_size": 5,
-    "preprocess_audio": True,
     "theme": "system",
-    "accent": "pink",
 }
 
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 MAX_JSON_BYTES = 1024 * 1024
 # Kept free on top of an upload; the transcription also writes a temporary WAV.
-DISK_RESERVE_BYTES = 200 * 1024 * 1024
+DISK_RESERVE_BYTES = 500 * 1024 * 1024
 UPLOAD_PART_NAME = "upload.part"
+KEEP_UPLOAD_DAYS = 14
 
 # Explicit types: on Windows mimetypes reads the registry, where .js or .css is
 # often mapped to something the browser refuses to use.
@@ -83,11 +85,8 @@ STATIC_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
 }
-
-
-class StopTranscription(Exception):
-    """Raised from the progress callback to abort the current file."""
 
 
 class RequestError(Exception):
@@ -151,13 +150,14 @@ def _numbered(name: str, taken: set[str]) -> str:
     return candidate
 
 
-def _host_name(netloc: str) -> str:
-    """Host part of a Host header: "localhost:8765" -> "localhost"."""
+def _host_and_port(netloc: str) -> tuple[str, int]:
+    """"localhost:8765" -> ("localhost", 8765)."""
 
     try:
-        return urlsplit(f"//{netloc}").hostname or ""
+        parts = urlsplit(f"//{netloc}")
+        return parts.hostname or "", parts.port or 80
     except ValueError:
-        return ""
+        return "", 0
 
 
 def _replace_file(source: Path, target: Path) -> None:
@@ -173,27 +173,23 @@ def _replace_file(source: Path, target: Path) -> None:
             time.sleep(0.1)
 
 
-def _percent_for(message: str, current: float) -> float | None:
-    """Map an engine progress line to an overall 0–100 percent for one file.
+def _percent(event: dict[str, Any]) -> float | None:
+    """Overall percent of one file: reading the sound is the first 5%."""
 
-    ffmpeg preparation maps to the first 15%; decoded segments map to 15–100%
-    so the bar advances smoothly across both phases instead of resetting.
-    """
+    total = float(event.get("total") or 0)
+    part = min(1.0, float(event.get("done") or 0) / total) if total else 0.0
+    # Downloading a model is not progress of the file; the page shows it apart.
+    return {"prepare": part * 5, "run": 5 + part * 95}.get(event.get("phase", "")) if total else None
 
-    match = re.search(r"\(([\d.]+)%\)", message)
-    if not match:
-        return None
-    try:
-        raw = float(match.group(1))
-    except ValueError:
-        return None
-    if "Prepared audio" in message:
-        return min(15.0, raw * 0.15)
-    if "Decoded" in message:
-        return 15.0 + min(85.0, raw * 0.85)
-    # Other percentages (model download) are not progress of this file; mapping
-    # them here made the bar jump to 100% and then fall back to 15%.
-    return None
+
+def results_dir() -> Path:
+    return DATA_DIR / "results"
+
+
+def missing_libraries() -> list[str]:
+    import importlib.util
+
+    return [name for name in ("faster_whisper", "huggingface_hub") if importlib.util.find_spec(name) is None]
 
 
 # --------------------------------------------------------------------------- #
@@ -240,10 +236,16 @@ class AppState:
     warehouses: list[dict[str, Any]] = field(default_factory=list)
     log: list[str] = field(default_factory=list)
     active_warehouse_id: str | None = None
-    stop_requested: bool = False
+    active_file_id: str | None = None
+    # Warehouses that were started, in order. The first one is the active one.
+    run_ids: list[str] = field(default_factory=list)
 
     lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
     hub: Hub = field(default_factory=Hub, repr=False)
+    worker: Worker = field(default_factory=Worker, repr=False)
+    pairing: Pairing = field(default_factory=lambda: Pairing(DATA_DIR / "pairing.json"), repr=False)
+    missing: list[str] = field(default_factory=missing_libraries)
+    _thread: threading.Thread | None = field(default=None, repr=False)
     _last_broadcast: float = field(default=0.0, repr=False)
 
     # ---- persistence -----------------------------------------------------
@@ -252,6 +254,7 @@ class AppState:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         WORKSPACES_DIR.mkdir(parents=True, exist_ok=True)
         state = cls()
+        damaged = False
         if STATE_PATH.exists():
             try:
                 data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
@@ -266,12 +269,48 @@ class AppState:
                 except OSError:
                     pass
                 data = {}
+                damaged = True
             if isinstance(data.get("settings"), dict):
-                state.settings.update(data["settings"])
+                state.settings.update({k: v for k, v in data["settings"].items() if k in DEFAULT_SETTINGS})
+                # Up to 0.2 the general model was the default, so this was not a choice.
+                if not data.get("rev") and state.settings["model"] == "large-v3-turbo":
+                    state.settings["model"] = DEFAULT_MODEL
             for wh in data.get("warehouses") or []:
                 if isinstance(wh, dict):
                     state.warehouses.append(_normalize_warehouse(wh))
+            known = {wh["id"] for wh in state.warehouses}
+            state.run_ids = [i for i in data.get("run_ids") or [] if i in known]
+        if not damaged:
+            state.delete_abandoned_uploads()
         return state
+
+    def delete_abandoned_uploads(self) -> None:
+        """Delete copies nobody will use: cut-off uploads, and files left untouched for two weeks.
+
+        Closing the console window (the documented way to stop) ends the process
+        without cleaning up. Runs before the server answers, so no upload is under way.
+        """
+
+        cutoff = time.time() - KEEP_UPLOAD_DAYS * 86400
+        used = set()
+        for warehouse in self.warehouses:
+            for f in warehouse["files"]:
+                folder = _upload_folder(f["path"])
+                if folder is None:
+                    continue
+                if f["status"] != "done" and folder.exists() and folder.stat().st_mtime > cutoff:
+                    used.add(folder)
+                elif f["status"] != "done":
+                    f.update(status="missing", error=f"הקובץ חיכה {KEEP_UPLOAD_DAYS} יום בלי תמלול, ולכן העותק שלו נמחק. אפשר להוסיף אותו שוב.")
+        try:
+            for folder in WORKSPACES_DIR.glob("*/*"):
+                if folder.is_dir() and folder not in used:
+                    shutil.rmtree(folder, ignore_errors=True)
+            for folder in WORKSPACES_DIR.iterdir():
+                if folder.is_dir() and not any(folder.iterdir()):
+                    folder.rmdir()
+        except OSError:
+            pass  # best effort
 
     def save(self) -> None:
         """Persist the state. A failure is logged, it never breaks a request or a running queue."""
@@ -280,17 +319,20 @@ class AppState:
         # same time and share one temporary file.
         with self.lock:
             payload = {
+                "rev": 1,
                 "settings": self.settings,
+                "run_ids": self.run_ids,
                 "warehouses": [
                     {
                         "id": wh["id"],
                         "name": wh["name"],
                         "created_at": wh["created_at"],
                         "output_dir": wh.get("output_dir") or "",
+                        "ext": wh.get("ext") or "",
                         "files": [
                             {k: f.get(k) for k in (
                                 "id", "name", "path", "size", "status",
-                                "progress", "message", "outputs", "error",
+                                "progress", "message", "outputs", "error", "ext",
                             )}
                             for f in wh["files"]
                         ],
@@ -304,7 +346,7 @@ class AppState:
                 tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
                 _replace_file(tmp, STATE_PATH)
             except OSError as exc:
-                self.append_log(f"שמירת המצב נכשלה (המחסנים וההגדרות לא יישמרו לפעם הבאה): {exc}")
+                self.append_log(f"שמירת המצב נכשלה (הקורסים וההגדרות לא יישמרו לפעם הבאה): {exc}")
 
     # ---- lookups ---------------------------------------------------------
     def warehouse(self, warehouse_id: str) -> dict[str, Any] | None:
@@ -318,6 +360,43 @@ class AppState:
             if f["id"] == file_id:
                 return f
         return None
+
+    def warehouse_of(self, file_id: str) -> dict[str, Any] | None:
+        return next((wh for wh in self.warehouses if self.file_in(wh, file_id)), None)
+
+    def extension_file(self, file_id: str) -> dict[str, Any] | None:
+        """A file the extension sent; it has no business with the others."""
+
+        with self.lock:
+            warehouse = self.warehouse_of(file_id)
+            entry = self.file_in(warehouse, file_id) if warehouse else None
+            return entry if entry and entry.get("ext") else None
+
+    def extension_warehouse(self, name: str) -> dict[str, Any]:
+        """Its own one for each course: starting it must not start files the user has not started."""
+
+        with self.lock:
+            for wh in self.warehouses:
+                if wh.get("ext") == name:
+                    return wh
+            return self.add_warehouse(name, ext=name)
+
+    def add_warehouse(self, name: str, *, ext: str = "") -> dict[str, Any]:
+        with self.lock:
+            # Two warehouses with one name would write into the same output folder
+            # and overwrite each other's transcripts.
+            base = name.strip() or f"קורס {len(self.warehouses) + 1}"
+            name, n = base, 2
+            while self.warehouse_name_taken(name):
+                name, n = f"{base[:70]} ({n})", n + 1
+            warehouse = {
+                "id": uuid.uuid4().hex, "name": name, "created_at": datetime.now().isoformat(timespec="seconds"),
+                "output_dir": "", "ext": ext, "files": [],
+            }
+            self.warehouses.append(warehouse)
+        self.save()
+        self.broadcast()
+        return warehouse
 
     def warehouse_name_taken(self, name: str, *, except_id: str = "") -> bool:
         folder = _safe_folder(name).casefold()
@@ -344,6 +423,12 @@ class AppState:
                                 "message": f.get("message", ""),
                                 "outputs": f.get("outputs", {}),
                                 "error": f.get("error", ""),
+                                "phase": f.get("phase", ""),
+                                "done": f.get("done", 0),
+                                "total": f.get("total", 0),
+                                "eta": f.get("eta"),
+                                "note": f.get("note", ""),
+                                "using": f.get("using", ""),
                             }
                             for f in wh["files"]
                         ],
@@ -351,7 +436,10 @@ class AppState:
                     for wh in self.warehouses
                 ],
                 "active_warehouse_id": self.active_warehouse_id,
+                "run_ids": list(self.run_ids),
                 "running": self.active_warehouse_id is not None,
+                "paired": self.pairing.count,
+                "missing": self.missing,
                 "log": self.log[-200:],
                 "meta": {
                     "models": list(RECOMMENDED_MODELS),
@@ -359,7 +447,6 @@ class AppState:
                     "compute_types": list(COMPUTE_TYPES),
                     "formats": list(SUPPORTED_FORMATS),
                     "themes": list(THEMES),
-                    "accents": list(ACCENTS),
                     "default_output_dir": str(DEFAULT_OUTPUT_DIR),
                 },
             }
@@ -378,127 +465,186 @@ class AppState:
             if len(self.log) > 1000:
                 self.log = self.log[-1000:]
 
-    # ---- transcription worker -------------------------------------------
+    # ---- transcription queue --------------------------------------------
     def start_warehouse(self, warehouse_id: str) -> tuple[bool, str]:
+        """Run the waiting files of a warehouse, after the warehouses started before it."""
+
         with self.lock:
-            if self.active_warehouse_id is not None:
-                return False, "כבר רץ תמלול. עצור אותו או חכה שיסתיים."
             warehouse = self.warehouse(warehouse_id)
             if warehouse is None:
-                return False, "מחסן לא נמצא."
+                return False, "קורס לא נמצא."
             pending = [f for f in warehouse["files"] if f.get("status") in ("queued", "error", "stopped")]
             if not pending:
-                return False, "אין קבצים בהמתנה לתמלול במחסן הזה."
-            self.active_warehouse_id = warehouse_id
-            self.stop_requested = False
+                return False, "אין קבצים בהמתנה לתמלול בקורס הזה."
             for f in pending:
-                f["status"] = "queued"
-                f["progress"] = 0
-                f["message"] = "ממתין בתור"
-                f["error"] = ""
-        self.append_log(f"מתחיל תמלול ברצף של מחסן '{warehouse['name']}' ({len(pending)} קבצים).")
+                f.update(status="queued", progress=0, message="ממתין בתור", error="", note="")
+            waits = bool(self.run_ids) and self.run_ids[0] != warehouse_id
+            if warehouse_id not in self.run_ids:
+                self.run_ids.append(warehouse_id)
+                self.append_log(f"הקורס '{warehouse['name']}' {'נכנס לתור' if waits else 'מתחיל'} ({len(pending)} קבצים).")
+            self.resume_queue()
+        self.save()
         self.broadcast()
-        thread = threading.Thread(target=self._run_warehouse, args=(warehouse_id,), daemon=True)
-        thread.start()
-        return True, "התחיל"
+        return True, "הקורס נכנס לתור, ויתחיל אחרי מה שרץ עכשיו." if waits else "התחיל"
 
-    def request_stop(self) -> None:
+    def resume_queue(self) -> None:
+        """Make sure a thread is working when something is waiting."""
+
         with self.lock:
-            if self.active_warehouse_id is None:
+            if self.run_ids and self._thread is None:
+                self.active_warehouse_id = self.run_ids[0]
+                self._thread = threading.Thread(target=self._run_queue, daemon=True)
+                self._thread.start()
+
+    def request_stop(self, warehouse_id: str = "") -> None:
+        """Take a warehouse (the running one by default) off the queue."""
+
+        with self.lock:
+            warehouse_id = warehouse_id or self.active_warehouse_id or ""
+            if warehouse_id not in self.run_ids:
                 return
-            self.stop_requested = True
-        self.append_log("התקבלה בקשת עצירה. נעצור אחרי הקטע הנוכחי.")
+            self.run_ids.remove(warehouse_id)
+            warehouse = self.warehouse(warehouse_id)
+            for f in warehouse["files"] if warehouse else []:
+                if f["status"] == "queued":
+                    f["message"] = ""
+            if warehouse_id == self.active_warehouse_id and self.active_file_id:
+                self.worker.stop()
+        self.append_log("עוצרים. מה שכבר תומלל נשמר, והתמלול ימשיך משם כשמתחילים שוב.")
+        self.save()
         self.broadcast()
 
-    def _run_warehouse(self, warehouse_id: str) -> None:
-        try:
-            while True:
-                with self.lock:
-                    if self.stop_requested:
-                        break
-                    warehouse = self.warehouse(warehouse_id)
-                    if warehouse is None:
-                        break
-                    next_file = next(
-                        (f for f in warehouse["files"] if f.get("status") == "queued"),
-                        None,
-                    )
-                    if next_file is not None:
-                        # Marked under the lock so it cannot be deleted in between.
-                        next_file["status"] = "running"
-                if next_file is None:
-                    break
-                self._transcribe_one(warehouse, next_file)
-        finally:
-            with self.lock:
-                self.active_warehouse_id = None
-                self.stop_requested = False
-            self.append_log("התור הסתיים.")
-            self.broadcast()
-            self.save()
+    def cancel_file(self, file_id: str, *, remove: bool = False) -> bool:
+        """Skip one file and go on with the next. ``remove`` also deletes it."""
+
+        with self.lock:
+            warehouse = self.warehouse_of(file_id)
+            entry = self.file_in(warehouse, file_id) if warehouse else None
+            if entry is None:
+                return False
+            if entry["status"] == "running":
+                entry["remove"] = remove
+                self.worker.stop()
+            elif remove:
+                self.remove_file(file_id)
+            elif entry["status"] == "queued":
+                entry.update(status="stopped", message="בוטל")
+        self.save()
+        self.broadcast()
+        return True
+
+    def remove_file(self, file_id: str) -> None:
+        with self.lock:
+            warehouse = self.warehouse_of(file_id)
+            if warehouse is None:
+                return
+            warehouse["files"] = [f for f in warehouse["files"] if f["id"] != file_id]
+        shutil.rmtree(WORKSPACES_DIR / warehouse["id"] / file_id, ignore_errors=True)
+        (results_dir() / f"{file_id}.json").unlink(missing_ok=True)
+
+    def _next_file(self) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        """The next file to run, marked as running; None ends the thread."""
+
+        with self.lock:
+            while self.run_ids:
+                warehouse = self.warehouse(self.run_ids[0])
+                entry = next((f for f in warehouse["files"] if f.get("status") == "queued"), None) if warehouse else None
+                if warehouse and entry:
+                    # Marked under the lock so it cannot be deleted in between.
+                    entry.update(status="running", progress=0, message="מתחיל", error="", note="", phase="", eta=None, using="")
+                    self.active_warehouse_id, self.active_file_id = warehouse["id"], entry["id"]
+                    self.worker.ready()
+                    return warehouse, entry
+                self.run_ids.pop(0)
+            self.active_warehouse_id = self.active_file_id = self._thread = None
+            return None
+
+    def _run_queue(self) -> None:
+        while work := self._next_file():
+            self._transcribe_one(*work)
+        self.worker.close()
+        self.append_log("התור הסתיים.")
+        self.broadcast()
+        self.save()
 
     def _effective_output_dir(self, warehouse: dict[str, Any]) -> Path:
         base = warehouse.get("output_dir") or self.settings.get("output_dir") or str(DEFAULT_OUTPUT_DIR)
         return Path(base).expanduser() / _safe_folder(warehouse["name"])
 
-    def _transcribe_one(self, warehouse: dict[str, Any], file_entry: dict[str, Any]) -> None:
+    def _transcribe_one(self, warehouse: dict[str, Any], entry: dict[str, Any]) -> None:
         with self.lock:
-            file_entry["status"] = "running"
-            file_entry["progress"] = 0
-            file_entry["message"] = "מתחיל..."
-            file_entry["error"] = ""
             settings = dict(self.settings)
-        self.append_log(f"מתמלל: {file_entry['name']}")
+        self.append_log(f"מתמלל: {entry['name']}")
         self.broadcast()
+        ext = entry.get("ext") or {}
 
-        def progress(message: str) -> None:
-            if self.stop_requested:
-                raise StopTranscription()
+        def on_event(event: dict[str, Any]) -> None:
             with self.lock:
-                file_entry["message"] = message[:240]
-                pct = _percent_for(message, float(file_entry.get("progress", 0)))
-                if pct is not None:
-                    file_entry["progress"] = pct
-            self.append_log(message)
+                if "notice" in event:
+                    entry.update(notice=event["notice"], note=event["text"])
+                if event.get("using"):
+                    entry["using"] = event["using"]
+                if event.get("phase"):
+                    entry.update(phase=event["phase"], done=event.get("done", 0), total=event.get("total", 0), eta=event.get("eta"))
+                percent = _percent(event)
+                if percent is not None:
+                    entry["progress"] = percent
+            self.broadcast(force="notice" in event)
+
+        def on_log(line: str) -> None:
+            self.append_log(line[:400])
             self.broadcast(force=False)
 
+        update: dict[str, Any]
         try:
-            output_dir = self._effective_output_dir(warehouse)
-            paths = transcribe_file(
-                input_path=Path(file_entry["path"]),
-                output_dir=output_dir,
-                model_name=settings.get("model", DEFAULT_MODEL),
-                language=settings.get("language", "he"),
-                device=settings.get("device", "auto"),
-                compute_type=settings.get("compute_type", "auto"),
-                beam_size=int(settings.get("beam_size", 5)),
-                progress=progress,
-                preprocess_audio=bool(settings.get("preprocess_audio", True)),
-                formats=settings.get("formats"),
+            done = self.worker.run(
+                {
+                    "input_path": entry["path"],
+                    "output_dir": str(self._effective_output_dir(warehouse)),
+                    "model_name": settings["model"],
+                    "language": settings["language"],
+                    "device": settings["device"],
+                    "compute_type": settings["compute_type"],
+                    "beam_size": int(settings["beam_size"]),
+                    "formats": settings["formats"],
+                    "title": ext.get("course") or ("" if ext else warehouse["name"]),
+                    "terms": ext.get("terms", []),
+                },
+                on_log=on_log,
+                on_event=on_event,
             )
-        except StopTranscription:
-            with self.lock:
-                file_entry["status"] = "stopped"
-                file_entry["message"] = "בוטל"
-            self.append_log(f"בוטל: {file_entry['name']}")
-            self.broadcast()
+            if ext:
+                results_dir().mkdir(parents=True, exist_ok=True)
+                (results_dir() / f"{entry['id']}.json").write_text(
+                    json.dumps({k: done[k] for k in ("segments", "duration", "language", "model")}, ensure_ascii=False), encoding="utf-8"
+                )
+        except Stopped:
+            update = {"status": "stopped", "message": "בוטל"}
+            self.append_log(f"בוטל: {entry['name']}")
         except Exception as exc:  # noqa: BLE001 - surface engine errors to the UI
-            with self.lock:
-                file_entry["status"] = "error"
-                file_entry["error"] = str(exc) or type(exc).__name__
-                file_entry["message"] = "שגיאה"
+            update = {"status": "error", "message": "שגיאה", "error": str(exc) or type(exc).__name__}
             traceback.print_exc()
-            self.append_log(f"שגיאה ב-{file_entry['name']}: {file_entry['error']}")
-            self.broadcast()
+            self.append_log(f"שגיאה ב-{entry['name']}: {update['error']}")
         else:
-            with self.lock:
-                file_entry["status"] = "done"
-                file_entry["progress"] = 100
-                file_entry["message"] = "הושלם"
-                file_entry["outputs"] = {k: str(v) for k, v in paths.items()}
-            self.append_log(f"הושלם: {file_entry['name']}")
-            self.broadcast()
+            update = {"status": "done", "progress": 100, "message": "הושלם", "note": "", "outputs": done["paths"], "path": ""}
+            self.append_log(f"הושלם: {entry['name']}")
+        with self.lock:
+            entry.update(update, phase="", eta=None)
+            self.active_file_id = None
+        if update["status"] == "done":
+            # The copy is as large as the lecture and has done its job.
+            shutil.rmtree(WORKSPACES_DIR / warehouse["id"] / entry["id"], ignore_errors=True)
+        elif entry.pop("remove", False):
+            self.remove_file(entry["id"])
         self.save()
+        self.broadcast()
+
+
+def _upload_folder(path: str) -> Path | None:
+    """The folder of an uploaded copy, None for a path that is not one of ours."""
+
+    folder = Path(path).parent if path else None
+    return folder if folder and WORKSPACES_DIR in folder.parents else None
 
 
 def _normalize_warehouse(raw: dict[str, Any]) -> dict[str, Any]:
@@ -526,13 +672,15 @@ def _normalize_warehouse(raw: dict[str, Any]) -> dict[str, Any]:
                 "message": f.get("message", "") if status in ("done", "missing") else "",
                 "outputs": f.get("outputs", {}) or {},
                 "error": "הקובץ המקורי לא נמצא בדיסק." if status == "missing" else (f.get("error") or "") if status == "error" else "",
+                "ext": f["ext"] if isinstance(f.get("ext"), dict) else None,
             }
         )
     return {
         "id": raw.get("id") or uuid.uuid4().hex,
-        "name": raw.get("name", "מחסן"),
+        "name": raw.get("name", "קורס"),
         "created_at": raw.get("created_at") or datetime.now().isoformat(timespec="seconds"),
         "output_dir": raw.get("output_dir") or "",
+        "ext": str(raw.get("ext") or ""),
         "files": files,
     }
 
@@ -617,8 +765,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.client_address or self.client_address[0] not in LOOPBACK_HOSTS:
             return False
         host = self.headers.get("Host", "")
-        if _host_name(host) not in self.allowed_hosts:
+        if _host_and_port(host) not in {(name, self.server.server_address[1]) for name in self.allowed_hosts}:
             return False
+        if urlparse(self.path).path.startswith("/ext/"):
+            return True  # checked there: Origin of an extension, and a token
         origin = self.headers.get("Origin")
         if origin is not None:
             return origin.lower() == f"http://{host}".lower()
@@ -724,9 +874,27 @@ class Handler(BaseHTTPRequestHandler):
             self._rename_warehouse(parts[2])
         elif len(parts) == 4 and parts[:2] == ["api", "warehouses"] and parts[3] == "start":
             self._start_warehouse(parts[2])
+        elif len(parts) == 4 and parts[:2] == ["api", "warehouses"] and parts[3] == "stop":
+            self.state.request_stop(parts[2])
+            self._send_json({"ok": True})
+        elif len(parts) == 4 and parts[:2] == ["api", "files"] and parts[3] == "cancel":
+            self.state.cancel_file(parts[2])
+            self._send_json({"ok": True})
         elif path == "/api/stop":
             self.state.request_stop()
             self._send_json({"ok": True})
+        elif path == "/api/space":
+            self._check_space()
+        elif path == "/api/pair":
+            self._send_json({"ok": True, "code": self.state.pairing.new_code()})
+        elif path == "/api/unpair":
+            self.state.pairing.forget_all()
+            self.state.broadcast()
+            self._send_json({"ok": True})
+        elif path == "/api/debug-report":
+            self._debug_report()
+        elif len(parts) == 2 and parts[0] == "ext":
+            extension_api.route(self, parts[1])
         elif path == "/api/pick-folder":
             self._pick_folder()
         elif path == "/api/open-folder":
@@ -833,36 +1001,14 @@ class Handler(BaseHTTPRequestHandler):
                     settings["beam_size"] = max(1, min(10, int(data["beam_size"])))
                 except (TypeError, ValueError):
                     pass
-            if "preprocess_audio" in data:
-                settings["preprocess_audio"] = bool(data["preprocess_audio"])
             if data.get("theme") in THEMES:
                 settings["theme"] = data["theme"]
-            if data.get("accent") in ACCENTS:
-                settings["accent"] = data["accent"]
         self.state.save()
         self.state.broadcast()
         self._send_json({"ok": True, "settings": self.state.settings})
 
     def _create_warehouse(self) -> None:
-        data = self._read_json()
-        warehouse = {
-            "id": uuid.uuid4().hex,
-            "name": "",
-            "created_at": datetime.now().isoformat(timespec="seconds"),
-            "output_dir": "",
-            "files": [],
-        }
-        with self.state.lock:
-            # Two warehouses with one name would write into the same output folder
-            # and overwrite each other's transcripts.
-            base = str(data.get("name") or "").strip() or f"מחסן {len(self.state.warehouses) + 1}"
-            name, n = base, 2
-            while self.state.warehouse_name_taken(name):
-                name, n = f"{base[:70]} ({n})", n + 1
-            warehouse["name"] = name
-            self.state.warehouses.append(warehouse)
-        self.state.save()
-        self.state.broadcast()
+        warehouse = self.state.add_warehouse(str(self._read_json().get("name") or ""))
         self._send_json({"ok": True, "warehouse": warehouse})
 
     def _rename_warehouse(self, warehouse_id: str) -> None:
@@ -875,7 +1021,7 @@ class Handler(BaseHTTPRequestHandler):
             name = str(data.get("name") or "").strip()
             if name:
                 if self.state.warehouse_name_taken(name, except_id=warehouse_id):
-                    raise RequestError("כבר יש מחסן בשם הזה. בחר שם אחר, כדי שהתמלולים לא ידרסו זה את זה.", 409)
+                    raise RequestError("כבר יש קורס בשם הזה. צריך שם אחר, כדי שהתמלולים לא ידרסו זה את זה.", 409)
                 warehouse["name"] = name
             if "output_dir" in data:
                 warehouse["output_dir"] = _clean_path(data["output_dir"])
@@ -885,8 +1031,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _delete_warehouse(self, warehouse_id: str) -> None:
         with self.state.lock:
-            if self.state.active_warehouse_id == warehouse_id:
-                self._error("לא ניתן למחוק מחסן בזמן שהוא מתמלל.", 409)
+            if warehouse_id in self.state.run_ids:
+                self._error("הקורס הזה בתור לתמלול. עצור אותו לפני המחיקה.", 409)
                 return
             warehouse = self.state.warehouse(warehouse_id)
             if warehouse is None:
@@ -904,13 +1050,17 @@ class Handler(BaseHTTPRequestHandler):
             if warehouse is None:
                 self._error("warehouse not found", 404)
                 return
+        self._send_json({"ok": True, "file": self._store_upload(warehouse, self.headers.get("X-Filename", ""))})
+
+    def _store_upload(self, warehouse: dict[str, Any], filename: str, *, ext: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Take the body as a new file of a warehouse. Returns its entry."""
+
         if not self._body_left:
-            self._error("הקובץ ריק.", 400)
-            return
+            raise RequestError("הקובץ ריק.", 400)
         size = self._body_left
-        name = _safe_filename(self.headers.get("X-Filename", ""))
+        name = _safe_filename(filename)
         file_id = uuid.uuid4().hex
-        dest_dir = WORKSPACES_DIR / warehouse_id / file_id
+        dest_dir = WORKSPACES_DIR / warehouse["id"] / file_id
         entry = {
             "id": file_id,
             "name": name,
@@ -918,17 +1068,18 @@ class Handler(BaseHTTPRequestHandler):
             "size": size,
             "status": "queued",
             "progress": 0,
-            "message": "ממתין",
+            "message": "",
             "outputs": {},
             "error": "",
+            "ext": ext,
         }
         try:
             dest_dir.mkdir(parents=True, exist_ok=True)
             part = dest_dir / UPLOAD_PART_NAME
             self._receive_upload(part, size)
             with self.state.lock:
-                if self.state.warehouse(warehouse_id) is not warehouse:
-                    raise RequestError("המחסן נמחק בזמן ההעלאה.", 404)
+                if self.state.warehouse(warehouse["id"]) is not warehouse:
+                    raise RequestError("הקורס נמחק בזמן ההעלאה.", 404)
                 # Transcripts are named after the recording, so "lecture.mp4" and
                 # "lecture.m4a" (or two "video.mp4") need different names.
                 stem, ext = os.path.splitext(name)
@@ -942,12 +1093,33 @@ class Handler(BaseHTTPRequestHandler):
             raise
         self.state.save()
         self.state.broadcast()
-        self._send_json({"ok": True, "file": entry})
+        return entry
+
+    def _check_space(self) -> None:
+        """Asked before an upload: an answer after a gigabyte was sent is a waste."""
+
+        try:
+            size = int(self._read_json().get("size") or 0)
+        except (TypeError, ValueError):
+            size = 0
+        free = shutil.disk_usage(DATA_DIR).free
+        if free < size + DISK_RESERVE_BYTES:
+            raise RequestError(f"אין מספיק מקום פנוי בדיסק: צריך {(size + DISK_RESERVE_BYTES) / 2**30:0.1f} GB, ויש {free / 2**30:0.1f} GB.", 507)
+        self._send_json({"ok": True})
+
+    def _debug_report(self) -> None:
+        """What is needed to find out why it does not work. Shown to the user, sent nowhere."""
+
+        from .debug_report import build_debug_report
+
+        with self.state.lock:
+            settings, lines = dict(self.state.settings), list(self.state.log)
+        self._send_json(build_debug_report(settings=settings, recent_log=lines))
 
     def _receive_upload(self, target: Path, size: int) -> None:
         """Stream the body to disk: recordings are often larger than the free RAM."""
 
-        no_space = RequestError("אין מספיק מקום פנוי בדיסק לקובץ הזה. פנה מקום ונסה שוב.", 507)
+        no_space = RequestError("אין מספיק מקום פנוי בדיסק לקובץ הזה. צריך לפנות מקום ולנסות שוב.", 507)
         if shutil.disk_usage(target.parent).free < size + DISK_RESERVE_BYTES:
             raise no_space
         try:
@@ -970,10 +1142,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             entry = self.state.file_in(warehouse, file_id)
             if entry and entry.get("status") == "running":
-                self._error("לא ניתן למחוק קובץ שמתמלל כרגע.", 409)
+                self._error("הקובץ מתמלל עכשיו. בטל אותו לפני ההסרה.", 409)
                 return
-            warehouse["files"] = [f for f in warehouse["files"] if f["id"] != file_id]
-        shutil.rmtree(WORKSPACES_DIR / warehouse_id / file_id, ignore_errors=True)
+            self.state.remove_file(file_id)
         self.state.save()
         self.state.broadcast()
         self._send_json({"ok": True})
@@ -1020,6 +1191,9 @@ def create_server(host: str = "127.0.0.1", port: int = 8765) -> tuple[ThreadingH
     httpd = LocalServer((host, port), handler)
     try:
         handler.state = state = AppState.load()
+        remove_old(DATA_DIR / "work")
+        extension_api.forget_old_results(results_dir())
+        state.resume_queue()  # what was running when the window was closed
     except BaseException:
         httpd.server_close()
         raise
@@ -1037,32 +1211,6 @@ def _is_our_server(host: str, port: int) -> bool:
         return False
     finally:
         connection.close()
-
-
-def cleanup_leftovers(max_age_hours: float = 24) -> None:
-    """Delete temporary audio and cut-off uploads left by a run that was killed.
-
-    Closing the console window (the documented way to stop) ends the process
-    without cleanup, and every hour of audio leaves about 115 MB behind.
-    """
-
-    cutoff = time.time() - max_age_hours * 3600
-    try:
-        folders = [p for p in Path(tempfile.gettempdir()).glob("mh-transcriber-*") if p.is_dir()]
-        folders += [p.parent for p in WORKSPACES_DIR.glob(f"*/*/{UPLOAD_PART_NAME}")]
-        for folder in folders:
-            if max(p.stat().st_mtime for p in (folder, *folder.iterdir())) < cutoff:
-                shutil.rmtree(folder, ignore_errors=True)
-    except OSError:
-        pass  # best effort
-
-
-def _core_deps_present() -> bool:
-    """True when the transcription libraries are importable in this interpreter."""
-
-    import importlib.util
-
-    return all(importlib.util.find_spec(mod) is not None for mod in ("faster_whisper", "huggingface_hub"))
 
 
 def _transcriber_venv_python() -> Path | None:
@@ -1085,7 +1233,7 @@ def ensure_dependencies() -> None:
     still loads.
     """
 
-    if _core_deps_present() or os.environ.get("MH_TR_REEXEC"):
+    if not missing_libraries() or os.environ.get("MH_TR_REEXEC"):
         return
 
     venv_py = _transcriber_venv_python()
@@ -1133,7 +1281,7 @@ def main(argv: list[str] | None = None) -> int:
     browse_host = "127.0.0.1" if args.host in ("", "0.0.0.0") else args.host
     url = f"http://{browse_host}:{args.port}/"
     try:
-        httpd, _ = create_server(args.host, args.port)
+        httpd, state = create_server(args.host, args.port)
     except OSError as exc:
         if _is_our_server(browse_host, args.port):
             print(f"Moodle Hoarder Transcriber is already running: {url}")
@@ -1144,7 +1292,6 @@ def main(argv: list[str] | None = None) -> int:
         print("Another program is probably using this port. Close it, or choose a different port, for example:")
         print(f'  "{sys.executable}" run_web.py --port {args.port + 1}')
         return 1
-    threading.Thread(target=cleanup_leftovers, daemon=True).start()
     print(f"Moodle Hoarder Transcriber UI: {url}")
     print("Press Ctrl+C to stop.")
     if not args.no_browser:
@@ -1154,7 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("\nShutting down...")
     finally:
-        httpd.shutdown()
+        state.worker.close()
         httpd.server_close()
     return 0
 

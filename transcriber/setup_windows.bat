@@ -26,7 +26,7 @@ if errorlevel 1 goto :err
 if errorlevel 1 goto :err
 
 echo.
-echo Setup complete. Run run_gui_windows.bat to start Moodle Hoarder Transcriber.
+echo Setup complete. Run run_web_windows.bat to start Moodle Hoarder Transcriber.
 exit /b 0
 
 :err

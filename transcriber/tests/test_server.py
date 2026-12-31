@@ -11,17 +11,49 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import quote
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 
-from mh_transcriber import server
+from mh_transcriber import extension_api, server, worker
+from mh_transcriber.engine import Stopped
+from speech import make_recording
 
 
 def _wait_idle(state, timeout=5.0):
-    """Block until the worker finishes the active warehouse."""
+    """Block until the queue is empty."""
 
     deadline = time.monotonic() + timeout
-    while state.active_warehouse_id is not None and time.monotonic() < deadline:
+    while state._thread is not None and time.monotonic() < deadline:
         time.sleep(0.02)
+
+
+class FakeWorker:
+    """In place of the process of worker.py. ``work(job, on_event)`` returns the segments."""
+
+    def __init__(self, work=lambda job, on_event: [{"start": 0, "end": 1, "text": "שלום"}]):
+        self.work, self.jobs, self.stopped, self.closed = work, [], threading.Event(), 0
+
+    def ready(self):
+        self.stopped.clear()
+
+    def stop(self):
+        self.stopped.set()
+
+    def close(self):
+        self.closed += 1
+
+    def run(self, job, *, on_log, on_event):
+        from mh_transcriber.formatters import write_outputs
+
+        self.jobs.append(job)
+        on_log("עובד")
+        segments = self.work(job, on_event)
+        if self.stopped.is_set():
+            raise Stopped()
+        paths = write_outputs(
+            audio_path=Path(job["input_path"]), output_dir=Path(job["output_dir"]), model_name="m", language="he", segments=segments, formats=job["formats"],
+        )
+        return {"paths": {k: str(v) for k, v in paths.items()}, "segments": segments, "duration": 1, "language": "he", "model": "m"}
 
 
 class ServerHelpersTest(unittest.TestCase):
@@ -46,15 +78,13 @@ class ServerHelpersTest(unittest.TestCase):
         self.assertEqual(server._safe_folder(".."), "warehouse")
         self.assertEqual(server._safe_folder("nul"), "_nul")
 
-    def test_percent_mapping(self):
-        # ffmpeg phase maps into the first 15%.
-        self.assertAlmostEqual(server._percent_for("Prepared audio 5s/10s (50.0%).", 0), 7.5)
-        # decoded segments map into 15..100%.
-        self.assertAlmostEqual(server._percent_for("Decoded 1s-2s (0.0%): hi", 0), 15.0)
-        self.assertAlmostEqual(server._percent_for("Decoded 9s-10s (100.0%): hi", 0), 100.0)
-        self.assertIsNone(server._percent_for("Loading model", 0))
+    def test_percent(self):
+        self.assertEqual(server._percent({"phase": "prepare", "done": 5, "total": 10}), 2.5)
+        self.assertEqual(server._percent({"phase": "run", "done": 5, "total": 10}), 52.5)
+        self.assertEqual(server._percent({"phase": "run", "done": 11, "total": 10}), 100)
         # The model download must not fill the bar of the file.
-        self.assertIsNone(server._percent_for("Model download progress: 4/4 files (100.0%).", 15))
+        self.assertIsNone(server._percent({"phase": "model", "done": 1, "total": 2}))
+        self.assertIsNone(server._percent({"phase": "run", "done": 1, "total": 0}))
 
     def test_ensure_dependencies_does_not_relaunch_when_sentinel_set(self):
         import os
@@ -67,9 +97,6 @@ class ServerHelpersTest(unittest.TestCase):
         finally:
             os.environ.pop("MH_TR_REEXEC", None)
 
-    def test_core_deps_present_returns_bool(self):
-        self.assertIsInstance(server._core_deps_present(), bool)
-
 
 class QueueTest(unittest.TestCase):
     def setUp(self):
@@ -80,6 +107,7 @@ class QueueTest(unittest.TestCase):
         server.STATE_PATH = self.tmp / "state.json"
         server.WORKSPACES_DIR.mkdir(parents=True, exist_ok=True)
         self.state = server.AppState()
+        self.worker = self.state.worker = FakeWorker()
 
     def _tmpdir(self):
         import tempfile
@@ -105,82 +133,105 @@ class QueueTest(unittest.TestCase):
         return wh
 
     def test_queue_success(self):
-        calls = {}
-
-        def fake_transcribe(*, input_path, output_dir, progress=None, formats=None, **kwargs):
-            calls["formats"] = formats
-            calls["output_dir"] = output_dir
-            if progress:
-                progress("Decoded 9s-10s (100.0%): done")
-            return {"txt": Path(output_dir) / "lecture.txt"}
-
-        server.transcribe_file = fake_transcribe
         wh = self._add_warehouse_with_file()
         self.state.settings["formats"] = ["txt"]
-
-        ok, _ = self.state.start_warehouse("wh1")
-        self.assertTrue(ok)
+        self.assertTrue(self.state.start_warehouse("wh1")[0])
         _wait_idle(self.state)
 
         f = wh["files"][0]
-        self.assertEqual(f["status"], "done")
-        self.assertEqual(f["progress"], 100)
-        expected_txt = str(self.tmp / "out" / "course" / "lecture.txt")
-        self.assertEqual(f["outputs"], {"txt": expected_txt})
-        self.assertEqual(calls["formats"], ["txt"])
-        # output dir gets a per-warehouse subfolder.
-        self.assertTrue(str(calls["output_dir"]).endswith("course"))
+        self.assertEqual((f["status"], f["progress"]), ("done", 100))
+        # The output folder gets a subfolder for each warehouse.
+        self.assertEqual(f["outputs"], {"txt": str(self.tmp / "out" / "course" / "lecture.txt")})
+        self.assertEqual((self.worker.jobs[0]["formats"], self.worker.jobs[0]["title"]), (["txt"], "course"))
+        self.assertEqual(self.worker.closed, 1)
+        self.assertTrue((self.tmp / "lecture.mp4").exists(), "only our own copies are deleted")
 
     def test_queue_error_is_isolated(self):
-        def boom(**kwargs):
+        def boom(job, on_event):
             raise RuntimeError("no model")
 
-        server.transcribe_file = boom
+        self.worker.work = boom
         wh = self._add_warehouse_with_file()
-
-        self.state.start_warehouse("wh1")
-        _wait_idle(self.state)
-
-        f = wh["files"][0]
-        self.assertEqual(f["status"], "error")
-        self.assertIn("no model", f["error"])
-        # Server stayed healthy: active warehouse cleared.
+        with mock.patch.object(server.traceback, "print_exc"):
+            self.state.start_warehouse("wh1")
+            _wait_idle(self.state)
+        self.assertEqual(wh["files"][0]["status"], "error")
+        self.assertIn("no model", wh["files"][0]["error"])
         self.assertIsNone(self.state.active_warehouse_id)
 
     def test_start_without_pending(self):
         wh = self._add_warehouse_with_file()
         wh["files"][0]["status"] = "done"
-        ok, msg = self.state.start_warehouse("wh1")
-        self.assertFalse(ok)
+        self.assertFalse(self.state.start_warehouse("wh1")[0])
 
-    def test_stop_marks_the_file_and_keeps_the_rest_queued(self):
+    def _two_warehouses(self):
+        """wh1 with f1 (running, waits for a stop) and f2, wh2 with g1."""
+
         started = threading.Event()
 
-        def slow(*, progress=None, **kwargs):
+        def work(job, on_event):
+            on_event({"phase": "run", "done": 1, "total": 2, "eta": 60})
             started.set()
-            for _ in range(500):
-                progress("working")
-                time.sleep(0.01)
+            if job["title"] == "course":
+                self.worker.stopped.wait(5)
+            return []
 
-        wh = self._add_warehouse_with_file()
-        wh["files"].append(dict(wh["files"][0], id="f2"))
-        with mock.patch.object(server, "transcribe_file", slow):
-            self.state.start_warehouse("wh1")
-            self.assertTrue(started.wait(5))
-            self.assertFalse(self.state.start_warehouse("wh1")[0], "two runs at the same time")
-            self.state.request_stop()
-            _wait_idle(self.state)
-        self.assertEqual([f["status"] for f in wh["files"]], ["stopped", "queued"])
+        self.worker.work = work
+        first = self._add_warehouse_with_file()
+        first["files"].append(dict(first["files"][0], id="f2"))
+        second = {**first, "id": "wh2", "name": "other", "files": [dict(first["files"][0], id="g1")]}
+        self.state.warehouses.append(second)
+        self.state.start_warehouse("wh1")
+        self.assertTrue(started.wait(5))
+        return first, second
+
+    def test_second_warehouse_waits_and_stopping_the_first_lets_it_run(self):
+        first, second = self._two_warehouses()
+        ok, message = self.state.start_warehouse("wh2")
+        self.assertTrue(ok and "אחרי" in message)
+        self.assertEqual([j["title"] for j in self.worker.jobs], ["course"], "two runs at the same time")
+        self.assertEqual((first["files"][0]["eta"], first["files"][0]["progress"]), (60, 52.5))
+        self.state.request_stop()
+        _wait_idle(self.state)
+        self.assertEqual([f["status"] for f in first["files"]], ["stopped", "queued"])
+        self.assertEqual(second["files"][0]["status"], "done")
+
+    def test_cancel_one_file_goes_on_with_the_next(self):
+        first, _ = self._two_warehouses()
+        first["files"].append(dict(first["files"][1], id="f3"))
+        self.assertTrue(self.state.cancel_file("f3"))
+        self.assertTrue(self.state.cancel_file("f1"))
+        deadline = time.monotonic() + 5
+        while self.state.active_file_id != "f2" and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.state.cancel_file("f2", remove=True)
+        _wait_idle(self.state)
+        self.assertEqual([(f["id"], f["status"]) for f in first["files"]], [("f1", "stopped"), ("f3", "stopped")])
+        self.assertFalse(self.state.cancel_file("nothing"))
 
     def test_stop_while_idle_does_not_affect_the_next_run(self):
         self.state.request_stop()
-        self.assertFalse(self.state.stop_requested)
+        wh = self._add_warehouse_with_file()
+        self.state.start_warehouse("wh1")
+        _wait_idle(self.state)
+        self.assertEqual(wh["files"][0]["status"], "done")
+
+    def test_queue_continues_after_the_window_was_closed(self):
+        first, _ = self._two_warehouses()
+        self.state.start_warehouse("wh2")
+        state = server.AppState.load()  # as it was on the disk at that moment
+        self.assertEqual(state.run_ids, ["wh1", "wh2"])
+        state.worker = FakeWorker()
+        state.resume_queue()
+        _wait_idle(state)
+        self.assertEqual([f["status"] for wh in state.warehouses for f in wh["files"]], ["done"] * 3)
+        self.state.request_stop()
+        self.state.request_stop("wh2")
+        _wait_idle(self.state)
 
     def test_failed_save_does_not_break_the_queue(self):
         wh = self._add_warehouse_with_file()
-        with mock.patch.object(server, "transcribe_file", return_value={}), mock.patch.object(
-            server, "_replace_file", side_effect=PermissionError(13, "locked")
-        ):
+        with mock.patch.object(server, "_replace_file", side_effect=PermissionError(13, "locked")):
             self.state.start_warehouse("wh1")
             _wait_idle(self.state)
         self.assertEqual(wh["files"][0]["status"], "done")
@@ -232,8 +283,37 @@ class QueueTest(unittest.TestCase):
         self.assertEqual(files[2]["error"], "no model")
 
 
+    def test_abandoned_uploads_are_deleted(self):
+        long_ago = time.time() - 15 * 86400
+        wh = self._add_warehouse_with_file()
+        first, wh["files"] = wh["files"][0], []
+        for name in ("waiting", "forgotten", "done"):
+            folder = server.WORKSPACES_DIR / "wh1" / name
+            folder.mkdir(parents=True)
+            (folder / "a.mp4").write_bytes(b"x")
+            wh["files"].append(dict(first, id=name, path=str(folder / "a.mp4"), status="done" if name == "done" else "error"))
+        os.utime(server.WORKSPACES_DIR / "wh1" / "forgotten", (long_ago, long_ago))
+        (server.WORKSPACES_DIR / "wh1" / "cut-off").mkdir()
+        (server.WORKSPACES_DIR / "gone" / "x").mkdir(parents=True)
+        wh["files"].append(first)  # not a copy of ours, never touched
+        self.state.save()
+        files = server.AppState.load().warehouses[0]["files"]
+        self.assertEqual([(f["id"], f["status"]) for f in files], [("waiting", "error"), ("forgotten", "missing"), ("done", "done"), ("f1", "queued")])
+        self.assertIn("14", files[1]["error"])
+        self.assertEqual([str(p.relative_to(server.WORKSPACES_DIR)) for p in server.WORKSPACES_DIR.glob("*/*")], [os.path.join("wh1", "waiting")])
+        self.assertEqual([p.name for p in server.WORKSPACES_DIR.iterdir()], ["wh1"])
+        self.assertTrue(Path(first["path"]).exists())
+
+    def test_old_settings(self):
+        server.STATE_PATH.write_text(json.dumps({"settings": {"model": "large-v3-turbo", "device": "cuda", "preprocess_audio": True}}), encoding="utf-8")
+        settings = server.AppState.load().settings
+        self.assertEqual((settings["model"], settings["device"], "preprocess_audio" in settings), ("auto", "cuda", False))
+        server.STATE_PATH.write_text(json.dumps({"rev": 1, "settings": {"model": "large-v3-turbo"}}), encoding="utf-8")
+        self.assertEqual(server.AppState.load().settings["model"], "large-v3-turbo")
+
+
 class HttpTest(unittest.TestCase):
-    """The real server on a free port, with a mocked transcription engine."""
+    """The real server on a free port, with a stand-in for the transcription process."""
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -243,7 +323,6 @@ class HttpTest(unittest.TestCase):
             mock.patch.object(server, "DATA_DIR", self.tmp),
             mock.patch.object(server, "WORKSPACES_DIR", self.tmp / "workspaces"),
             mock.patch.object(server, "STATE_PATH", self.tmp / "state.json"),
-            mock.patch.object(server, "transcribe_file", self._fake_transcribe),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -251,19 +330,10 @@ class HttpTest(unittest.TestCase):
         self.addCleanup(self.httpd.server_close)
         self.port = self.httpd.server_address[1]
         self.state.settings["output_dir"] = str(self.tmp / "out")
+        self.state.worker = FakeWorker()
         thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
         thread.start()
         self.addCleanup(self.httpd.shutdown)
-
-    @staticmethod
-    def _fake_transcribe(*, input_path, output_dir, progress=None, formats=None, **kwargs):
-        from mh_transcriber.formatters import write_outputs
-
-        progress("Decoded 0.0s-1.0s (100.0%): שלום")
-        return write_outputs(
-            audio_path=input_path, output_dir=output_dir, model_name="m", language="he",
-            segments=[{"start": 0, "end": 1, "text": "שלום"}], formats=formats,
-        )
 
     def request(self, method, path, body=None, headers=None):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
@@ -299,6 +369,7 @@ class HttpTest(unittest.TestCase):
         own = f"127.0.0.1:{self.port}"
         refused = [
             {"Host": f"evil.example:{self.port}"},  # DNS rebinding
+            {"Host": "127.0.0.1"},
             {"Origin": "https://evil.example"},
             {"Origin": "null"},
             {"Origin": f"http://127.0.0.1:{self.port + 1}"},  # another local program
@@ -342,6 +413,7 @@ class HttpTest(unittest.TestCase):
         _wait_idle(self.state)
         files = self.request("GET", "/api/state")[1]["warehouses"][0]["files"]
         self.assertEqual([f["status"] for f in files], ["done"] * 3)
+        self.assertEqual(self.uploaded_files(), [], "the copies are not needed any more")
         for entry in files:
             path = entry["outputs"]["srt"]
             status, data, headers = self.request("GET", "/api/download?path=" + quote(path))
@@ -399,8 +471,11 @@ class HttpTest(unittest.TestCase):
         full = mock.Mock(free=1000)
         with mock.patch.object(server.shutil, "disk_usage", return_value=full):
             status, data, _ = self.upload(warehouse, "a.mp4", b"x" * 3_000_000)
-        self.assertEqual(status, 507)
+            asked = self.request("POST", "/api/space", {"size": 10**9})
+        self.assertEqual((status, asked[0]), (507, 507))
         self.assertIn("מקום פנוי", data["error"])
+        self.assertIn("1.4 GB", asked[1]["error"])
+        self.assertEqual(self.request("POST", "/api/space", {"size": 5})[0], 200)
         for length in ("abc", "-1"):
             path = f"/api/warehouses/{warehouse['id']}/files"
             self.assertEqual(self.request("POST", path, None, {"Content-Length": length})[0], 400)
@@ -438,26 +513,211 @@ class HttpTest(unittest.TestCase):
             self.assertEqual(server.main(["--port", str(port), "--no-browser"]), 1)
         self.assertIn(f"--port {port + 1}", " ".join(str(call) for call in printed.call_args_list))
 
-    def test_cleanup_removes_only_old_leftovers(self):
-        temp = self.tmp / "temp"
-        parts = self.tmp / "workspaces" / "w"
-        old = time.time() - 3 * 24 * 3600
-        for folder, name in (
-            (temp / "mh-transcriber-old", "audio.wav"),
-            (temp / "mh-transcriber-new", "audio.wav"),
-            (temp / "other", "audio.wav"),
-            (parts / "old", server.UPLOAD_PART_NAME),
-            (parts / "finished", "lecture.mp4"),
-        ):
-            folder.mkdir(parents=True)
-            (folder / name).write_bytes(b"x")
-            if "new" not in folder.name:
-                os.utime(folder / name, (old, old))
-                os.utime(folder, (old, old))
-        with mock.patch.object(server.tempfile, "gettempdir", return_value=str(temp)):
-            server.cleanup_leftovers()
-        self.assertEqual(sorted(p.name for p in temp.iterdir()), ["mh-transcriber-new", "other"])
-        self.assertEqual([p.name for p in parts.iterdir()], ["finished"])
+    def test_debug_report(self):
+        report = self.request("POST", "/api/debug-report")[1]
+        self.assertEqual(report["settings"]["model"], "auto")
+
+    # ----- The extension ---------------------------------------------------
+    EXTENSION = "chrome-extension://" + "a" * 32
+
+    def ext(self, action, body=None, *, token="", origin=EXTENSION, **headers):
+        extra = {"Authorization": f"Bearer {token}"} if token else {}
+        return self.request("POST", f"/ext/{action}", body if body is not None else {}, {"Origin": origin, **extra, **headers})
+
+    def pair(self, origin=EXTENSION):
+        code = self.request("POST", "/api/pair")[1]["code"]
+        return self.ext("pair", {"code": code}, origin=origin)[1]["token"]
+
+    def add(self, token, body=b"media", **about):
+        return self.ext("add", body, token=token, **{"X-Job": quote(json.dumps({"key": "rec1", "name": "הרצאה 1.mp4", **about}))})
+
+    def test_only_a_paired_extension_gets_in(self):
+        token = self.pair()
+        self.assertGreater(len(token), 40)
+        self.assertNotIn(token, (self.tmp / "pairing.json").read_text())
+        self.assertEqual(self.ext("jobs", token=token)[0], 200)
+        self.assertEqual(self.ext("hello")[1]["paired"], False)
+        self.assertEqual(self.ext("hello", token=token)[1]["paired"], True)
+        other = "chrome-extension://" + "b" * 32
+        for action in ("status", "jobs", "result", "cancel", "add", "retry", "collected", "nonsense"):
+            self.assertEqual(self.ext(action)[0], 401, action)
+            self.assertEqual(self.ext(action, token=token + "x")[0], 401, action)
+            self.assertEqual(self.ext(action, token=token, origin=other)[0], 401, action)
+        # Other web pages, our own page, DNS rebinding and no Origin at all.
+        for origin in ("https://evil.example", "null", f"http://127.0.0.1:{self.port}", "chrome-extension://x", self.EXTENSION + ".evil.example"):
+            status, data, headers = self.ext("jobs", token=token, origin=origin)
+            self.assertEqual((status, data["error"]), (403, "forbidden"), origin)
+            self.assertIsNone(headers["Access-Control-Allow-Origin"])
+        self.assertEqual(self.request("POST", "/ext/jobs", {}, {"Authorization": f"Bearer {token}"})[0], 403)
+        self.assertEqual(self.ext("jobs", token=token, Host=f"evil.example:{self.port}")[0], 403)
+        self.assertEqual(self.request("GET", "/ext/jobs", headers={"Origin": self.EXTENSION, "Authorization": f"Bearer {token}"})[0], 404)
+        self.assertEqual(self.request("OPTIONS", "/ext/jobs", headers={"Origin": self.EXTENSION})[0], 501)
+        # An extension must not reach what belongs to the page, such as the code.
+        for path in ("/api/pair", "/api/settings", "/api/open-folder"):
+            self.assertEqual(self.request("POST", path, {}, {"Origin": self.EXTENSION, "Authorization": f"Bearer {token}"})[0], 403)
+        self.request("POST", "/api/unpair")
+        self.assertEqual(self.ext("jobs", token=token)[0], 401)
+
+    def test_pairing_survives_a_restart_and_code_ends(self):
+        token = self.pair()
+        self.assertTrue(server.Pairing(self.tmp / "pairing.json").allows(token, self.EXTENSION))
+        self.assertEqual(self.ext("pair", {"code": ""})[0], 403)
+        code = self.request("POST", "/api/pair")[1]["code"]
+        wrong = f"{(int(code) + 1) % 10**6:06}"
+        for _ in range(5):
+            self.assertEqual(self.ext("pair", {"code": wrong})[1]["error"], "wrong-code")
+        self.assertEqual(self.ext("pair", {"code": code})[0], 403, "guessing must end the code")
+        code = self.request("POST", "/api/pair")[1]["code"]
+        self.assertEqual(self.ext("pair", {"code": code})[0], 200)
+        self.assertEqual(self.ext("pair", {"code": code})[0], 403, "a code works once")
+        code = self.request("POST", "/api/pair")[1]["code"]
+        with mock.patch("mh_transcriber.pairing.time.monotonic", return_value=time.monotonic() + 601):
+            self.assertEqual(self.ext("pair", {"code": code})[0], 403)
+
+    def test_job_of_the_extension(self):
+        token = self.pair()
+        status, added, _ = self.add(token, course="פיזיולוגיה", title="כליה", terms=["נפרון", "גלומרולוס"])
+        self.assertEqual(status, 200)
+        _wait_idle(self.state)
+        job = self.ext("jobs", token=token)[1]["jobs"][0]
+        self.assertEqual((job["id"], job["key"], job["status"], job["progress"]), (added["id"], "rec1", "done", 100))
+        self.assertEqual((self.state.worker.jobs[0]["title"], self.state.worker.jobs[0]["terms"]), ("פיזיולוגיה", ["נפרון", "גלומרולוס"]))
+        self.assertEqual(self.add(token)[1]["error"], "exists")
+        result = self.ext("result", {"id": added["id"]}, token=token)[1]
+        self.assertEqual(result["segments"][0]["text"], "שלום")
+        self.ext("collected", {"id": added["id"]}, token=token)
+        self.assertEqual(self.ext("jobs", token=token)[1]["jobs"], [])
+        self.assertEqual(self.ext("result", {"id": added["id"]}, token=token)[0], 404)
+        self.assertEqual(list((self.tmp / "results").iterdir()), [])
+        self.assertEqual(self.uploaded_files(), [])
+        # The files on the disk stay, and so does the row on the page.
+        self.assertTrue((self.tmp / "out" / "פיזיולוגיה" / "הרצאה 1.srt").exists())
+
+    def test_extension_sees_and_touches_only_its_own_files(self):
+        token = self.pair()
+        warehouse = self.new_warehouse("פיזיולוגיה")
+        mine = self.upload(warehouse, "private.mp4")[1]["file"]["id"]
+        for action in ("result", "cancel", "collected", "retry"):
+            for bad in (mine, "../../state", "", None, {"a": 1}):
+                self.ext(action, {"id": bad}, token=token)
+        self.assertEqual([f["id"] for f in self.state.warehouse(warehouse["id"])["files"]], [mine])
+        self.add(token, course="פיזיולוגיה")
+        _wait_idle(self.state)
+        self.assertEqual([wh["name"] for wh in self.state.warehouses], ["פיזיולוגיה", "פיזיולוגיה (2)"])
+        self.assertEqual(self.state.warehouses[0]["files"][0]["status"], "queued", "not started by the user")
+
+    def test_cancel_and_retry_from_the_extension(self):
+        token = self.pair()
+        running = threading.Event()
+
+        def work(job, on_event):
+            on_event({"notice": "cpu-memory", "text": "..."})
+            running.set()
+            self.state.worker.stopped.wait(5)
+            return []
+
+        self.state.worker.work = work
+        first = self.add(token)[1]["id"]
+        second = self.add(token, key="rec2")[1]["id"]
+        self.assertTrue(running.wait(5))
+        jobs = self.ext("jobs", token=token)[1]
+        self.assertEqual((jobs["running"], [j["status"] for j in jobs["jobs"]], jobs["jobs"][0]["notice"]), (first, ["running", "queued"], "cpu-memory"))
+        self.ext("cancel", {"id": second}, token=token)
+        self.ext("cancel", {"id": first}, token=token)
+        _wait_idle(self.state)
+        self.assertEqual(self.ext("jobs", token=token)[1]["jobs"], [])
+        self.wait_for_uploads([])
+
+        def boom(job, on_event):
+            raise RuntimeError("no model")
+
+        self.state.worker.work = boom
+        with mock.patch.object(server.traceback, "print_exc"):
+            third = self.add(token)[1]["id"]
+            _wait_idle(self.state)
+        self.assertEqual(self.ext("jobs", token=token)[1]["jobs"][0]["error"], "no model")
+        self.state.worker = FakeWorker()
+        self.assertEqual(self.ext("retry", {"id": third}, token=token)[0], 200)
+        _wait_idle(self.state)
+        self.assertEqual(self.ext("jobs", token=token)[1]["jobs"][0]["status"], "done")
+
+    def test_bad_requests_of_the_extension(self):
+        token = self.pair()
+        self.assertEqual(self.ext("add", b"x", token=token)[0], 400)
+        for job in ("%", quote("[]"), quote('{"name": "a"}')):
+            self.assertEqual(self.ext("add", b"x", token=token, **{"X-Job": job})[0], 400)
+        with mock.patch.object(extension_api, "MAX_UPLOAD_BYTES", 3):
+            self.assertEqual(self.add(token)[0], 413)
+        self.assertEqual(self.ext("jobs", b"x" * 2_000_000, token=token)[0], 413)
+        name = self.add(token, name="../../../evil.mp4", course="../..", terms="x" * 9999)
+        self.assertEqual(name[0], 200)
+        _wait_idle(self.state)
+        outside = [p for p in (self.tmp / "out").rglob("*") if p.is_file() and self.tmp / "out" not in p.resolve().parents]
+        self.assertEqual(outside, [])
+        self.assertTrue(any(p.name == "evil.srt" for p in (self.tmp / "out").rglob("*")))
+
+
+class WorkerTest(unittest.TestCase):
+    """The real process, with the fake model of fake/."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.tmp = Path(folder.name)
+        self.source = self.tmp / "a.wav"
+        self.said = make_recording(self.source, 60)
+        patcher = mock.patch.dict(os.environ, {"PYTHONPATH": str(HERE / "fake"), "HOME": str(self.tmp), "USERPROFILE": str(self.tmp)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.worker = worker.Worker()
+        self.addCleanup(self.worker.close)
+        self.events, self.lines = [], []
+
+    def _run(self, on_event=None, **fake):
+        os.environ["MH_FAKE"] = json.dumps(fake)
+
+        def event(e):
+            self.events.append(e)
+            if on_event:
+                on_event(e)
+
+        job = {"input_path": str(self.source), "output_dir": str(self.tmp / "out"), "formats": ["json"]}
+        return self.worker.run(job, on_log=self.lines.append, on_event=event)
+
+    def _words(self, result):
+        return [w for s in result["segments"] for w in s["text"].split()]
+
+    def test_crash_of_the_process_is_survived(self):
+        result = self._run(gpus=1, die=5)
+        self.assertEqual(self._words(result), [w for w, *_ in self.said])
+        self.assertEqual([e["notice"] for e in self.events if "notice" in e][-1], "cpu-died")
+        self.assertEqual(sum("ended by itself" in line for line in self.lines), 4)
+
+    def test_process_that_cannot_even_start(self):
+        with mock.patch.object(worker.sys, "executable", "/bin/false" if os.path.exists("/bin/false") else sys.executable + "-missing"):
+            with self.assertRaises((RuntimeError, OSError)) as caught:
+                self._run()
+        self.assertIn("setup_windows", str(caught.exception))
+
+    def test_stop_and_a_second_file_in_the_same_process(self):
+        self.worker.ready()
+        with self.assertRaises(Stopped):
+            self._run(lambda e: self.worker.stop() if e.get("phase") == "run" else None, slow=0.2)
+        process = self.worker._process
+        self.worker.ready()
+        self.assertEqual(len(self._words(self._run())), 60)
+        self.assertIs(self.worker._process, process)
+        self.worker.close()
+        self.assertIsNotNone(process.poll())
+
+    def test_stop_deep_inside_the_model(self):
+        self.worker.ready()
+        with mock.patch.object(worker, "STOP_SECONDS", 0.3), self.assertRaises(Stopped):
+            self._run(lambda e: self.worker.stop() if e.get("phase") == "run" else None, slow=30)
+        self.worker.ready()
+        self.events.clear()
+        self._run()
+        self.assertNotIn("notice", [k for e in self.events for k in e], "being stopped is not a crash")
 
 
 if __name__ == "__main__":

@@ -1,516 +1,329 @@
-/* Moodle Hoarder Transcriber — web UI logic.
-   Talks to the local server API, renders warehouses/files, streams live
-   transcription progress over SSE, and persists settings. */
+/* The page of the local transcriber: courses, their recordings, one queue.
+   State comes from the server over SSE; everything is drawn from it. */
 'use strict';
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-
+const $ = (id) => document.getElementById(id);
 let state = null;
-let selectedId = null;
-let contentShape = '';
-let dragging = false;
+let chosen = null; // id of the course on screen
+let rows = new Map(); // file id -> its row, so that a click is never lost to a redraw
+let shape = '';
+const uploads = []; // { key, course, file, sent, xhr, error }
 
-const STATUS_LABEL = {
-  queued: 'בתור',
-  running: 'מתמלל',
-  done: 'הושלם',
-  error: 'שגיאה',
-  stopped: 'בוטל',
-  missing: 'חסר',
-};
-
-const SERVER_DOWN = 'אין קשר לתוכנת התמלול — ודא שחלון ה-CMD שלה עדיין פתוח, או הפעל אותה מחדש.';
-
-// --------------------------------------------------------------------------
-// utilities
-// --------------------------------------------------------------------------
-async function api(method, url, body) {
-  const opts = { method, headers: {} };
-  if (body !== undefined) {
-    opts.headers['Content-Type'] = 'application/json';
-    opts.body = JSON.stringify(body);
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
   }
+  el.append(...kids.flat().filter((x) => x != null && x !== false));
+  return el;
+}
+const btn = (text, onclick, cls = '') => h('button', { type: 'button', className: `btn ${cls}`, onclick }, text);
+
+// ----- Talking to the server -----
+const DOWN = 'אין קשר לתוכנת התמלול. ודאו שהחלון השחור שלה פתוח.';
+async function api(method, url, body) {
   let res;
   try {
-    res = await fetch(url, opts);
-  } catch (e) {
-    toast(SERVER_DOWN);
-    return { ok: false, status: 0, data: { error: SERVER_DOWN } };
-  }
-  let data = {};
-  try { data = await res.json(); } catch (e) { /* no body */ }
-  return { ok: res.ok, status: res.status, data };
+    res = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+  } catch { toast(DOWN); return { ok: false, error: DOWN }; }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) toast(data.error || data.message || `שגיאה ${res.status}`);
+  return { ...data, ok: res.ok && data.ok !== false };
 }
+const post = (url, body) => api('POST', url, body);
 
-let toastTimer = null;
-function toast(msg) {
-  const el = $('#toast');
-  el.textContent = msg;
-  el.classList.add('show');
+let toastTimer = 0;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), Math.max(2600, msg.length * 70));
+  toastTimer = setTimeout(() => $('toast').classList.remove('on'), Math.max(2500, text.length * 70));
+}
+// A question with an answer (`input`) or just yes/no. Resolves to null when cancelled.
+function ask(text, yes, input) {
+  $('ask-text').textContent = text;
+  $('ask-yes').textContent = yes;
+  $('ask-input').hidden = input == null;
+  $('ask-input').value = input || '';
+  $('ask').returnValue = '';
+  $('ask').showModal();
+  if (input != null) $('ask-input').select();
+  return new Promise((resolve) => $('ask').addEventListener('close', () => resolve($('ask').returnValue ? $('ask-input').value.trim() || 'yes' : null), { once: true }));
 }
 
-function fmtSize(bytes) {
-  if (!bytes) return '';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  let n = bytes, i = 0;
-  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
-  return `${n.toFixed(n >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+// ----- Words -----
+const STATUS = { queued: 'ממתין', running: 'מתמלל', done: 'מוכן', error: 'נכשל', stopped: 'נעצר', missing: 'חסר' };
+const size = (n) => (n >= 2 ** 30 ? `${(n / 2 ** 30).toFixed(1)} GB` : n >= 2 ** 20 ? `${Math.round(n / 2 ** 20)} MB` : `${Math.ceil(n / 1024)} KB`);
+const clock = (s) => { const m = Math.floor(s / 60); return m < 60 ? `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
+function left(seconds) {
+  const m = Math.round(seconds / 60);
+  if (m < 2) return 'נשארו פחות משתי דקות';
+  if (m < 90) return `נשארו בערך ${m} דקות`;
+  return `נשארו בערך ${(m / 60).toFixed(1)} שעות`;
+}
+function saying(f, inQueue) {
+  if (f.status === 'error' || f.status === 'missing') return f.error || f.message;
+  if (f.status === 'stopped') return 'מה שכבר תומלל נשמר. אפשר להמשיך מאותו מקום.';
+  if (f.status === 'queued') return inQueue ? 'ממתין בתור' : '';
+  if (f.status !== 'running') return '';
+  const where = f.using.startsWith('cuda') ? 'על כרטיס המסך' : f.using ? 'על המעבד' : '';
+  if (f.phase === 'prepare') return 'קורא את הקול מהקובץ';
+  if (f.phase === 'model') return f.total ? `מוריד את המודל, פעם אחת בלבד: ${size(f.done)} מתוך ${size(f.total)}` : 'בודק שהמודל נמצא במחשב. בפעם הראשונה הוא יורד מהאינטרנט';
+  if (f.phase === 'load') return `טוען את המודל ${where}`;
+  if (f.phase === 'run') return [`תומללו ${clock(f.done)} מתוך ${clock(f.total)}`, f.eta && left(f.eta), where].filter(Boolean).join(' · ');
+  return 'מתחיל';
 }
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// ----- Drawing -----
+const course = () => state?.warehouses.find((w) => w.id === chosen) || null;
+function draw() {
+  document.documentElement.dataset.theme = state.settings.theme;
+  try { localStorage.setItem('mh-tr-theme', state.settings.theme); } catch { /* private window */ }
+  $('missing').hidden = !state.missing.length;
+  $('missing').textContent = `ספריות התמלול לא מותקנות (${state.missing.join(', ')}). ב־Windows: סוגרים את התוכנה ומפעילים את run_web_windows.bat.`;
+  if (!course()) chosen = state.active_warehouse_id || state.warehouses[0]?.id || null;
+  drawCourses();
+  drawPairing();
+  const wh = course();
+  const next = JSON.stringify([chosen, wh?.name, wh?.output_dir, state.settings.output_dir, wh?.files.map((f) => f.id), uploads.map((u) => u.key)]);
+  if (next !== shape) { shape = next; drawMain(wh); }
+  update(wh);
 }
-
-function selectedWarehouse() {
-  return state ? state.warehouses.find((w) => w.id === selectedId) || null : null;
-}
-
-function effectiveDir(wh) {
-  const base = (wh.output_dir || state.settings.output_dir || state.meta.default_output_dir || '').replace(/[\\/]+$/, '');
-  return base ? `${base} / ${wh.name}` : `(ליד קובץ המקור) / ${wh.name}`;
-}
-
-function warehouseDotClass(wh) {
-  if (state.active_warehouse_id === wh.id) return 'dot run';
-  if (wh.files.some((f) => f.status === 'error' || f.status === 'missing')) return 'dot err';
-  if (wh.files.length && wh.files.every((f) => f.status === 'done')) return 'dot done';
-  return 'dot';
-}
-
-// --------------------------------------------------------------------------
-// theme
-// --------------------------------------------------------------------------
-function applyTheme(theme, accent) {
-  const root = document.documentElement;
-  root.classList.remove('mh-theme-dark', 'mh-theme-light');
-  if (theme === 'dark') root.classList.add('mh-theme-dark');
-  else if (theme === 'light') root.classList.add('mh-theme-light');
-  root.classList.toggle('mh-accent-blue', accent === 'blue');
-  try {
-    localStorage.setItem('mh-tr-theme', theme);
-    localStorage.setItem('mh-tr-accent', accent);
-  } catch (e) { /* ignore */ }
-}
-
-async function setSetting(patch) {
-  // Optimistic theme apply for snappy feedback.
-  if (patch.theme || patch.accent) {
-    applyTheme(patch.theme || state.settings.theme, patch.accent || state.settings.accent);
-  }
-  Object.assign(state.settings, patch);
-  await api('POST', '/api/settings', patch);
-}
-
-// --------------------------------------------------------------------------
-// rendering
-// --------------------------------------------------------------------------
-function render() {
-  if (!state) return;
-  applyTheme(state.settings.theme, state.settings.accent);
-  if (!state.warehouses.some((w) => w.id === selectedId)) {
-    selectedId = state.warehouses.length ? state.warehouses[0].id : null;
-  }
-  renderSidebar();
-  renderContent();
-}
-
-function renderSidebar() {
-  const list = $('#warehouse-list');
-  const scroll = list.scrollTop;
-  if (!state.warehouses.length) {
-    list.innerHTML = '<li class="empty-hint">אין מחסנים עדיין.<br>צור מחסן חדש כדי להתחיל.</li>';
-    return;
-  }
-  list.innerHTML = state.warehouses.map((wh) => {
-    const total = wh.files.length;
+function drawCourses() {
+  const at = document.activeElement?.dataset?.course;
+  $('courses').replaceChildren(...state.warehouses.map((wh) => {
     const done = wh.files.filter((f) => f.status === 'done').length;
-    return `
-      <li class="warehouse-item ${wh.id === selectedId ? 'active' : ''}" data-id="${wh.id}">
-        <div class="wname"><span class="${warehouseDotClass(wh)}"></span>${esc(wh.name)}</div>
-        <div class="wmeta">${total} קבצים${total ? ` · ${done} הושלמו` : ''}</div>
-      </li>`;
-  }).join('');
-  list.scrollTop = scroll;
-  $$('.warehouse-item', list).forEach((el) => {
-    el.addEventListener('click', () => { selectedId = el.dataset.id; render(); });
-  });
+    const text = state.active_warehouse_id === wh.id ? 'מתמלל עכשיו' : state.run_ids.includes(wh.id) ? 'בתור' : wh.files.length ? `${done} מתוך ${wh.files.length} מוכנים` : 'ריק';
+    return h('li', {}, h('button', { type: 'button', 'data-course': wh.id, 'aria-current': String(wh.id === chosen), onclick: () => { chosen = wh.id; draw(); } }, h('span', { dir: 'auto' }, wh.name), h('small', {}, text)));
+  }));
+  if (at) document.querySelector(`[data-course="${at}"]`)?.focus();
 }
-
-function contentShapeKey() {
-  const wh = selectedWarehouse();
-  if (!wh) return 'none';
-  // The name and folder are captured by the header and its buttons.
-  return [wh.id, wh.name, wh.output_dir, ...wh.files.map((f) => f.id)].join('|');
-}
-
-function renderContent() {
-  const root = $('#content');
-  const wh = selectedWarehouse();
+function drawMain(wh) {
+  rows = new Map();
+  const drop = h('button', { type: 'button', className: 'drop', id: 'drop', onclick: () => $('picker').click() },
+    h('b', {}, 'גוררים לכאן הקלטות, או לוחצים לבחירה'), h('span', { className: 'mut' }, 'וידאו או קול: MP4, M4A, MP3, WAV, MKV ועוד'));
   if (!wh) {
-    contentShape = 'none';
-    root.innerHTML = `
-      <div class="empty-hint" style="margin-top:60px">
-        <div style="font-size:42px;margin-bottom:10px">🗂️</div>
-        <div>צור מחסן ראשון כדי להעלות אליו קבצים ולתמלל אותם ברצף.</div>
-        <div style="margin-top:16px"><button class="btn btn-primary" id="btn-first-wh">+ צור מחסן</button></div>
-      </div>`;
-    $('#btn-first-wh').addEventListener('click', createWarehouse);
+    $('main').replaceChildren(drop, h('p', { className: 'mut', style: 'margin-top:12px' }, 'מקבלים קובץ טקסט, וגם כתוביות שאפשר לפתוח יחד עם הסרטון. שעת הרצאה לוקחת כמה דקות עם כרטיס מסך של NVIDIA, ובערך שעה בלעדיו.'));
     return;
   }
-
-  const shape = contentShapeKey();
-  if (shape === contentShape && root.dataset.built === '1') {
-    updateDynamic();
-    return;
-  }
-  contentShape = shape;
-
-  root.innerHTML = `
-    <div class="content-head">
-      <div class="wtitle">
-        <h2 id="wh-name">${esc(wh.name)}</h2>
-        <div class="outline">פלט: <span id="wh-dir">${esc(effectiveDir(wh))}</span>
-          · <a id="wh-open">פתח תיקייה</a> · <a id="wh-setdir">שנה</a> · <a id="wh-rename">שנה שם</a></div>
-      </div>
-      <button class="btn btn-sm btn-danger" id="wh-delete">מחק מחסן</button>
-    </div>
-
-    <div class="dropzone" id="dropzone">
-      <div class="big">⬆️</div>
-      <div><strong>גרור קבצים לכאן</strong> או לחץ לבחירה</div>
-      <div class="small">MP4 · MP3 · M4A · WAV · WEBM · MOV · MKV ועוד</div>
-    </div>
-
-    <div class="section-title">קבצים בתור</div>
-    <ul class="files" id="files"></ul>
-
-    <div class="queuebar">
-      <div class="qinfo" id="qinfo"></div>
-      <button class="btn btn-primary" id="btn-start">▶ התחל תמלול ברצף</button>
-      <button class="btn btn-danger" id="btn-stop">■ עצור</button>
-    </div>
-
-    <div class="log-wrap">
-      <div class="section-title">לוג</div>
-      <div class="log" id="log"></div>
-    </div>`;
-  root.dataset.built = '1';
-
-  buildFileRows(wh);
-  wireContent(wh);
-  updateDynamic();
+  const folder = `${(wh.output_dir || state.settings.output_dir || state.meta.default_output_dir).replace(/[\\/]+$/, '')}`;
+  $('main').replaceChildren(
+    h('div', { className: 'head' },
+      h('div', { className: 'grow' }, h('h2', { dir: 'auto' }, wh.name),
+        h('p', { className: 'where' }, 'התמלולים נשמרים ב־', h('bdi', { dir: 'ltr' }, folder), ' · ', h('button', { type: 'button', className: 'link', onclick: () => openFolder(folder) }, 'פתיחה'), ' · ', h('button', { type: 'button', className: 'link', onclick: () => changeFolder(wh) }, 'שינוי'))),
+      btn('שינוי שם', () => rename(wh), 'small quiet'), btn('מחיקה', () => remove(wh), 'small quiet')),
+    drop,
+    h('ul', { className: 'files' }, uploads.filter((u) => u.course === wh.id).map(uploadRow), wh.files.map(fileRow)),
+    h('div', { className: 'row go' }, h('span', { id: 'count', className: 'grow mut', role: 'status' }), btn('להתחיל', () => start(wh), 'primary'), btn('לעצור', () => post(`/api/warehouses/${wh.id}/stop`))),
+    h('details', {}, h('summary', {}, 'פרטים טכניים'), h('pre', { id: 'log', tabIndex: 0 }), h('div', { className: 'row', style: 'margin-top:8px' }, btn('לשמור דוח תקלה', saveReport, 'small'), h('span', { className: 'mut' }, 'קובץ לקריאה או לשליחה בעצמכם. הוא לא נשלח לשום מקום.'))));
 }
-
-function buildFileRows(wh) {
-  const ul = $('#files');
-  if (!wh.files.length) {
-    ul.innerHTML = '<li class="empty-hint" style="padding:18px">אין קבצים עדיין — גרור קבצים למעלה.</li>';
-    return;
-  }
-  ul.innerHTML = wh.files.map((f) => `
-    <li class="file" data-id="${f.id}">
-      <div class="top">
-        <span class="fname" title="${esc(f.name)}">${esc(f.name)}</span>
-        <span class="fsize">${fmtSize(f.size)}</span>
-        <span class="badge ${f.status}" data-role="badge">${STATUS_LABEL[f.status] || f.status}</span>
-      </div>
-      <div class="progress"><span data-role="bar"></span></div>
-      <div class="fmsg" data-role="msg"></div>
-      <div class="file-actions" data-role="actions"></div>
-    </li>`).join('');
+function fileRow(f) {
+  const row = h('li', { className: 'file' },
+    h('div', { className: 'row' }, h('span', { className: 'name grow', dir: 'auto' }, f.name), h('span', { className: 'mut num', dir: 'ltr' }, size(f.size)), h('span', { className: 'tag' })),
+    h('div', { className: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': f.name }, h('i')),
+    h('p', { className: 'note' }), h('p', { className: 'say num' }), h('div', { className: 'row acts' }));
+  rows.set(f.id, row);
+  return row;
 }
-
-function updateDynamic() {
-  const wh = selectedWarehouse();
+function update(wh) {
   if (!wh) return;
-
-  wh.files.forEach((f) => {
-    const li = document.querySelector(`#files .file[data-id="${f.id}"]`);
-    if (!li) return;
-    const badge = $('[data-role="badge"]', li);
-    badge.className = `badge ${f.status}`;
-    badge.textContent = STATUS_LABEL[f.status] || f.status;
-    $('[data-role="bar"]', li).style.width = `${Math.max(0, Math.min(100, f.progress || 0))}%`;
-    const msg = $('[data-role="msg"]', li);
-    msg.textContent = f.status === 'error' ? (f.error || f.message) : f.message;
-    msg.classList.toggle('err', f.status === 'error' || f.status === 'missing');
-
-    const actions = $('[data-role="actions"]', li);
-    const buttons = [];
-    if (f.status === 'done' && f.outputs) {
-      for (const [fmt, path] of Object.entries(f.outputs)) {
-        buttons.push(`<a class="btn btn-sm" download href="/api/download?path=${encodeURIComponent(path)}">${fmt.toUpperCase()} ⬇</a>`);
-      }
-    }
-    if (f.status !== 'running') {
-      buttons.push(`<button class="btn btn-sm btn-ghost" data-del="${f.id}">הסר</button>`);
-    }
-    actions.innerHTML = buttons.join('');
-    $$('[data-del]', actions).forEach((b) =>
-      b.addEventListener('click', () => deleteFile(wh.id, b.dataset.del)));
-  });
-
-  // queue bar
-  const running = state.active_warehouse_id === wh.id;
-  const total = wh.files.length;
-  const done = wh.files.filter((f) => f.status === 'done').length;
-  const pending = wh.files.filter((f) => ['queued', 'error', 'stopped'].includes(f.status)).length;
-  const qinfo = $('#qinfo');
-  if (qinfo) {
-    if (running) qinfo.textContent = `מתמלל… ${done}/${total} הושלמו`;
-    else if (state.running) qinfo.textContent = 'מחסן אחר מתמלל כרגע…';
-    else qinfo.textContent = total ? `${pending} בהמתנה · ${done} הושלמו` : 'אין קבצים';
+  const inQueue = state.run_ids.includes(wh.id);
+  for (const f of wh.files) {
+    const row = rows.get(f.id), live = f.status === 'running', q = (s) => row.querySelector(s);
+    q('.tag').className = `tag ${f.status}`;
+    q('.tag').textContent = STATUS[f.status] || f.status;
+    q('.bar').hidden = !live;
+    q('.bar').classList.toggle('wait', ['', 'load', 'model'].includes(f.phase) && !f.total);
+    const part = f.phase === 'model' && f.total ? f.done / f.total * 100 : f.progress;
+    q('.bar i').style.width = `${part}%`;
+    q('.bar').setAttribute('aria-valuenow', String(Math.round(part)));
+    q('.note').textContent = f.note;
+    q('.note').hidden = !f.note;
+    q('.say').textContent = saying(f, inQueue);
+    q('.say').hidden = !q('.say').textContent;
+    q('.say').classList.toggle('bad', f.status === 'error' || f.status === 'missing');
+    const acts = `${f.status}${inQueue}`;
+    if (row.dataset.acts === acts) continue;
+    row.dataset.acts = acts;
+    q('.acts').replaceChildren(...[
+      ...(f.status === 'done' ? Object.entries(f.outputs).map(([kind, path]) => h('a', { className: 'btn small', href: `/api/download?path=${encodeURIComponent(path)}`, download: '' }, kind.toUpperCase())) : []),
+      live || (inQueue && f.status === 'queued') ? btn('ביטול', (e) => { e.currentTarget.disabled = true; post(`/api/files/${f.id}/cancel`); }, 'small')
+        : btn('להסיר', () => api('DELETE', `/api/warehouses/${wh.id}/files/${f.id}`), 'small quiet'),
+    ]);
   }
-  const startBtn = $('#btn-start');
-  const stopBtn = $('#btn-stop');
-  if (startBtn) startBtn.disabled = state.running || pending === 0;
-  if (stopBtn) { stopBtn.disabled = !running; stopBtn.style.display = running ? '' : 'none'; }
+  const waiting = wh.files.filter((f) => ['queued', 'error', 'stopped'].includes(f.status)), done = wh.files.filter((f) => f.status === 'done').length;
+  const [go, stop] = document.querySelectorAll('.go .btn');
+  go.hidden = inQueue;
+  go.disabled = !waiting.length;
+  go.textContent = waiting.some((f) => f.status === 'stopped') ? 'להמשיך' : 'להתחיל';
+  stop.hidden = !inQueue;
+  $('count').textContent = inQueue && state.active_warehouse_id !== wh.id ? 'הקורס הזה בתור, אחרי מה שמתמלל עכשיו' : wh.files.length ? `${done} מתוך ${wh.files.length} מוכנים` : '';
+  const log = $('log'), end = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
+  log.textContent = state.log.join('\n');
+  if (end) log.scrollTop = log.scrollHeight;
+}
 
-  // header dir (may change if settings/override changed)
-  const dir = $('#wh-dir');
-  if (dir) dir.textContent = effectiveDir(wh);
-
-  // log
-  const log = $('#log');
-  if (log) {
-    const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
-    const text = (state.log || []).join('\n');
-    if (log.textContent !== text) {
-      log.textContent = text;
-      if (atBottom) log.scrollTop = log.scrollHeight;
-    }
+// ----- Uploading -----
+function uploadRow(u) {
+  u.row = h('li', { className: 'file' },
+    h('div', { className: 'row' }, h('span', { className: 'name grow', dir: 'auto' }, u.file.name), h('span', { className: 'mut num', dir: 'ltr' }, size(u.file.size)), h('span', { className: 'tag' }, 'מעתיק')),
+    h('div', { className: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': u.file.name }, h('i')), h('p', { className: 'say num' }),
+    h('div', { className: 'row' }, btn(u.error ? 'להסיר' : 'ביטול', () => { u.xhr?.abort(); uploads.splice(uploads.indexOf(u), 1); draw(); }, 'small')));
+  uploadProgress(u);
+  return u.row;
+}
+function uploadProgress(u) {
+  if (!u.row) return;
+  const part = u.file.size ? u.sent / u.file.size : 0, say = u.row.querySelector('.say');
+  u.row.querySelector('.bar').hidden = !!u.error;
+  u.row.querySelector('.bar i').style.width = `${part * 100}%`;
+  u.row.querySelector('.bar').setAttribute('aria-valuenow', String(Math.round(part * 100)));
+  say.textContent = u.error || (u.xhr ? `הועתקו ${size(u.sent)} מתוך ${size(u.file.size)}` : 'ממתין להעתקה');
+  say.classList.toggle('bad', !!u.error);
+}
+let uploading = false;
+async function upload(files) {
+  if (!files.length) return;
+  if (!course()) {
+    const made = await post('/api/warehouses', { name: 'הקלטות' });
+    if (!made.ok) return;
+    chosen = made.warehouse.id;
   }
+  uploads.push(...files.map((file) => ({ key: crypto.randomUUID(), course: chosen, file, sent: 0 })));
+  if (state.warehouses.some((w) => w.id === chosen)) draw();
+  if (uploading) return;
+  uploading = true;
+  for (let u; (u = uploads.find((x) => !x.error)); draw()) {
+    // Ask first: an answer after a gigabyte was copied is a waste of time.
+    const room = await api('POST', '/api/space', { size: u.file.size });
+    if (!uploads.includes(u)) continue;
+    const error = room.ok ? await send(u) : room.error;
+    if (error) u.error = error; else if (uploads.includes(u)) uploads.splice(uploads.indexOf(u), 1);
+    shape = '';
+  }
+  uploading = false;
 }
-
-function wireContent(wh) {
-  $('#wh-delete').addEventListener('click', () => deleteWarehouse(wh.id, wh.name));
-  $('#wh-rename').addEventListener('click', () => renameWarehouse(wh));
-  $('#wh-setdir').addEventListener('click', () => setWarehouseDir(wh));
-  $('#wh-open').addEventListener('click', async () => {
-    openFolder(wh.output_dir || state.settings.output_dir || state.meta.default_output_dir);
+// XMLHttpRequest, because fetch does not tell how much was sent.
+function send(u) {
+  return new Promise((resolve) => {
+    const xhr = u.xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/warehouses/${u.course}/files`);
+    xhr.setRequestHeader('X-Filename', encodeURIComponent(u.file.name));
+    xhr.upload.onprogress = (e) => { u.sent = e.loaded; uploadProgress(u); };
+    xhr.onload = () => { let data = {}; try { data = JSON.parse(xhr.responseText); } catch { /* not ours */ } resolve(xhr.status === 200 ? '' : data.error || `שגיאה ${xhr.status}`); };
+    xhr.onerror = () => resolve(DOWN);
+    xhr.onabort = () => resolve('');
+    xhr.send(u.file);
   });
-
-  const dz = $('#dropzone');
-  dz.addEventListener('click', () => $('#file-input').click());
-  dz.addEventListener('dragover', (e) => { e.preventDefault(); dragging = true; dz.classList.add('drag'); });
-  dz.addEventListener('dragleave', () => { dragging = false; dz.classList.remove('drag'); });
-  dz.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dragging = false;
-    dz.classList.remove('drag');
-    if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);
-  });
-
-  $('#btn-start').addEventListener('click', () => startWarehouse(wh.id));
-  $('#btn-stop').addEventListener('click', stopQueue);
 }
+addEventListener('beforeunload', (e) => { if (uploading) e.preventDefault(); });
 
-// --------------------------------------------------------------------------
-// actions
-// --------------------------------------------------------------------------
-async function openFolder(path) {
-  const { status, data } = await api('POST', '/api/open-folder', { path });
-  if (status === 200 && !data.ok) toast('התיקייה עדיין לא קיימת — היא תיווצר בתמלול הראשון.');
-}
-
-async function createWarehouse() {
-  const answer = prompt('שם המחסן החדש:', `מחסן ${(state ? state.warehouses.length : 0) + 1}`);
-  if (answer === null) return;
-  const { data } = await api('POST', '/api/warehouses', { name: answer.trim() });
-  if (data.warehouse) selectedId = data.warehouse.id;
-}
-
-async function deleteWarehouse(id, name) {
-  if (!confirm(`למחוק את המחסן "${name}"? הקבצים שהועלו יימחקו (התמלולים שכבר נוצרו יישארו).`)) return;
-  const { ok, data } = await api('DELETE', `/api/warehouses/${id}`);
-  if (!ok) toast(data.error || 'מחיקה נכשלה');
-}
-
-async function renameWarehouse(wh) {
-  const name = (prompt('שם חדש למחסן:', wh.name) || '').trim();
+// ----- What the buttons do -----
+async function newCourse() {
+  const name = await ask('שם הקורס. הוא עוזר למודל לזהות את המונחים.', 'ליצור', '');
   if (!name) return;
-  const { ok, data } = await api('POST', `/api/warehouses/${wh.id}/rename`, { name });
-  if (!ok) toast(data.error || 'שינוי השם נכשל');
+  const made = await post('/api/warehouses', { name: name === 'yes' ? '' : name });
+  if (made.ok) { chosen = made.warehouse.id; draw(); }
+}
+async function rename(wh) {
+  const name = await ask('שם חדש לקורס', 'לשמור', wh.name);
+  if (name && name !== wh.name) await post(`/api/warehouses/${wh.id}/rename`, { name });
+}
+async function remove(wh) {
+  if (await ask(`למחוק את הקורס "${wh.name}" מהרשימה? התמלולים שכבר נוצרו נשארים בתיקייה שלהם.`, 'למחוק')) await api('DELETE', `/api/warehouses/${wh.id}`);
+}
+async function start(wh) {
+  const r = await post(`/api/warehouses/${wh.id}/start`);
+  if (r.ok && r.message.includes('תור')) toast(r.message);
+}
+async function openFolder(path) {
+  const r = await post('/api/open-folder', { path });
+  if (r.status !== 0 && !r.ok) toast('התיקייה עוד לא קיימת. היא נוצרת בתמלול הראשון.');
+}
+async function pickFolder(initial) {
+  const r = await post('/api/pick-folder', { initial });
+  if (r.ok) return r.path || null;
+  const typed = await ask('כתובת מלאה של התיקייה', 'לשמור', initial);
+  return typed === 'yes' ? '' : typed;
+}
+async function changeFolder(wh) {
+  const path = await pickFolder(wh.output_dir || state.settings.output_dir);
+  if (path != null) await post(`/api/warehouses/${wh.id}/rename`, { output_dir: path });
+}
+async function saveReport() {
+  const res = await fetch('/api/debug-report', { method: 'POST' }).catch(() => null);
+  if (!res?.ok) return toast(DOWN);
+  const a = h('a', { href: URL.createObjectURL(await res.blob()), download: 'transcriber-report.json' });
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
-async function setWarehouseDir(wh) {
-  const { data } = await api('POST', '/api/pick-folder', { initial: wh.output_dir || state.settings.output_dir });
-  if (data.ok && data.path) {
-    await api('POST', `/api/warehouses/${wh.id}/rename`, { output_dir: data.path });
-    toast('תיקיית הפלט של המחסן עודכנה');
-  } else if (data.error) {
-    const manual = prompt('הזן נתיב תיקיית פלט למחסן הזה (ריק = השתמש בברירת המחדל):', wh.output_dir || '');
-    if (manual !== null) await api('POST', `/api/warehouses/${wh.id}/rename`, { output_dir: manual.trim() });
-  }
+// ----- Pairing -----
+async function openPairing() {
+  $('pair-code').textContent = '······';
+  if (!$('pair').open) $('pair').showModal();
+  const r = await post('/api/pair');
+  if (r.ok) $('pair-code').textContent = r.code;
+}
+let pairedBefore = null;
+function drawPairing() {
+  $('unpair').hidden = !state.paired;
+  $('pair-state').textContent = state.paired ? 'תוסף אחד או יותר כבר מחוברים.' : '';
+  if (pairedBefore != null && state.paired > pairedBefore && $('pair').open) { $('pair').close(); toast('התוסף מחובר'); }
+  pairedBefore = state.paired;
 }
 
-async function deleteFile(whId, fileId) {
-  const { ok, data } = await api('DELETE', `/api/warehouses/${whId}/files/${fileId}`);
-  if (!ok) toast(data.error || 'הסרה נכשלה');
-}
-
-async function uploadFiles(fileList) {
-  const wh = selectedWarehouse();
-  if (!wh) return;
-  let okCount = 0;
-  let failure = '';
-  // Copy: resetting the file input empties the live FileList while we upload.
-  for (const file of Array.from(fileList)) {
-    toast(`מעלה את ${file.name}…`);
-    try {
-      const res = await fetch(`/api/warehouses/${wh.id}/files`, {
-        method: 'POST',
-        headers: { 'X-Filename': encodeURIComponent(file.name) },
-        body: file,
-      });
-      if (res.ok) okCount++;
-      else failure = `העלאת ${file.name} נכשלה: ${(await res.json().catch(() => ({}))).error || res.status}`;
-    } catch (e) {
-      failure = `העלאת ${file.name} נכשלה: ${SERVER_DOWN}`;
-    }
-  }
-  if (failure) toast(failure);
-  else if (okCount) toast(`נוספו ${okCount} קבצים`);
-}
-
-async function startWarehouse(id) {
-  const { ok, data } = await api('POST', `/api/warehouses/${id}/start`);
-  if (!ok) toast(data.message || data.error || 'לא ניתן להתחיל');
-}
-
-async function stopQueue() {
-  await api('POST', '/api/stop');
-}
-
-// --------------------------------------------------------------------------
-// settings modal
-// --------------------------------------------------------------------------
+// ----- Settings -----
+const MODELS = {
+  auto: 'אוטומטי: המתאים לשפה ולמחשב', 'ivrit-turbo': 'עברית, מהיר (ivrit.ai turbo, 1.6 GB)', 'ivrit-large': 'עברית, מדויק ואיטי (ivrit.ai large, 3.1 GB)',
+  'large-v3-turbo': 'כל השפות, מהיר (large-v3-turbo, 1.6 GB)', 'large-v3': 'כל השפות, מדויק ואיטי (large-v3, 3.1 GB)', medium: 'בינוני (medium, 1.5 GB)', small: 'קטן, למחשב חלש (small, 0.5 GB)', base: 'קטן מאוד, לבדיקה (base, 0.15 GB)',
+};
+const LANGUAGES = { he: 'עברית', en: 'אנגלית', ar: 'ערבית', ru: 'רוסית', '': 'זיהוי אוטומטי' };
 function openSettings() {
-  const s = state.settings;
-  const m = state.meta;
-  $('#set-output-dir').value = s.output_dir || '';
-  $('#set-language').value = s.language || '';
-  $('#set-beam').value = s.beam_size || 5;
-  $('#set-preprocess').checked = !!s.preprocess_audio;
-
-  $('#set-model').innerHTML = m.models.map((x) => `<option ${x === s.model ? 'selected' : ''}>${x}</option>`).join('');
-  $('#set-device').innerHTML = m.devices.map((x) => `<option ${x === s.device ? 'selected' : ''}>${x}</option>`).join('');
-  $('#set-compute').innerHTML = m.compute_types.map((x) => `<option ${x === s.compute_type ? 'selected' : ''}>${x}</option>`).join('');
-
-  $('#set-formats').innerHTML = m.formats.map((f) =>
-    `<span class="chip ${s.formats.includes(f) ? 'on' : ''}" data-fmt="${f}">${f.toUpperCase()}</span>`).join('');
-  $$('#set-formats .chip').forEach((c) =>
-    c.addEventListener('click', () => c.classList.toggle('on')));
-
-  syncSegmented('#set-theme', s.theme);
-  syncSegmented('#set-accent', s.accent);
-
-  $('#settings-modal').classList.add('show');
+  const s = state.settings, m = state.meta;
+  const select = (id, values, value, words = {}) => h('select', { id }, values.map((v) => h('option', { value: v, selected: v === value }, words[v] || v)));
+  const field = (label, hint, id, ...control) => h('div', { className: 'field' }, h('label', { htmlFor: id }, label), control, hint && h('small', {}, hint));
+  const languages = s.language in LANGUAGES ? Object.keys(LANGUAGES) : [...Object.keys(LANGUAGES), s.language];
+  $('settings-form').replaceChildren(
+    field('מודל', 'המודל יורד פעם אחת, בתמלול הראשון.', 'set-model', select('set-model', m.models, s.model, MODELS)),
+    field('שפת ההקלטות', '', 'set-language', select('set-language', languages, s.language, LANGUAGES)),
+    field('תיקיית התמלולים', 'לכל קורס נוצרת בה תיקייה.', 'set-output', h('div', { className: 'row' }, h('input', { type: 'text', id: 'set-output', className: 'path grow', value: s.output_dir }), btn('בחירה', async () => { const p = await pickFolder($('set-output').value); if (p != null) $('set-output').value = p; }, 'small'))),
+    h('div', { className: 'field' }, h('b', {}, 'קבצים לכל הקלטה'), h('div', { className: 'checks' }, m.formats.map((f) => h('label', {}, h('input', { type: 'checkbox', name: 'format', value: f, checked: s.formats.includes(f) }), ' ', { txt: 'טקסט (TXT)', srt: 'כתוביות (SRT)', vtt: 'כתוביות לדפדפן (VTT)', json: 'נתונים (JSON)' }[f] || f)))),
+    field('מראה', '', 'set-theme', select('set-theme', m.themes, s.theme, { system: 'כמו המחשב', light: 'בהיר', dark: 'כהה' })),
+    h('details', { className: 'field' }, h('summary', {}, 'למתקדמים'),
+      field('איפה לחשב', 'אוטומטי משתמש בכרטיס מסך של NVIDIA אם יש, ועובר לבד למעבד כשהוא לא מתאים.', 'set-device', select('set-device', m.devices, s.device, { auto: 'אוטומטי', cuda: 'כרטיס מסך (cuda)', cpu: 'מעבד (cpu)' })),
+      field('סוג חישוב', '', 'set-compute', select('set-compute', m.compute_types, s.compute_type, { auto: 'אוטומטי' })),
+      field('Beam size', 'גבוה יותר: מעט יותר מדויק, ואיטי יותר.', 'set-beam', h('input', { type: 'number', id: 'set-beam', min: 1, max: 10, value: s.beam_size }))),
+    h('div', { className: 'row end' }, h('button', { className: 'btn quiet', type: 'button', onclick: () => $('settings').close() }, 'ביטול'), h('button', { className: 'btn primary', type: 'button', onclick: saveSettings }, 'שמירה')));
+  $('settings').showModal();
 }
-
-function syncSegmented(sel, value) {
-  $$(`${sel} button`).forEach((b) => b.classList.toggle('active', b.dataset.v === value));
-}
-
-function closeSettings() { $('#settings-modal').classList.remove('show'); }
-
 async function saveSettings() {
-  const formats = $$('#set-formats .chip.on').map((c) => c.dataset.fmt);
-  const patch = {
-    output_dir: $('#set-output-dir').value.trim(),
-    language: $('#set-language').value.trim(),
-    beam_size: parseInt($('#set-beam').value, 10) || 5,
-    preprocess_audio: $('#set-preprocess').checked,
-    model: $('#set-model').value,
-    device: $('#set-device').value,
-    compute_type: $('#set-compute').value,
-    formats,
-  };
-  const { ok, data } = await api('POST', '/api/settings', patch);
-  if (!ok) { toast(data.error || 'שמירת ההגדרות נכשלה'); return; }
-  Object.assign(state.settings, data.settings || patch);
-  closeSettings();
-  toast('ההגדרות נשמרו');
+  const r = await post('/api/settings', {
+    model: $('set-model').value, language: $('set-language').value, output_dir: $('set-output').value, theme: $('set-theme').value, device: $('set-device').value, compute_type: $('set-compute').value,
+    beam_size: Number($('set-beam').value) || 5, formats: [...document.querySelectorAll('[name="format"]:checked')].map((x) => x.value),
+  });
+  if (r.ok) $('settings').close();
 }
 
-// --------------------------------------------------------------------------
-// wiring (static elements)
-// --------------------------------------------------------------------------
-function wireStatic() {
-  $('#btn-new-warehouse').addEventListener('click', createWarehouse);
-  $('#btn-settings').addEventListener('click', openSettings);
-  $('#btn-close-settings').addEventListener('click', closeSettings);
-  $('#btn-cancel-settings').addEventListener('click', closeSettings);
-  $('#btn-save-settings').addEventListener('click', saveSettings);
-  $('#settings-modal').addEventListener('click', (e) => {
-    if (e.target.id === 'settings-modal') closeSettings();
-  });
+// ----- Start -----
+$('new-course').onclick = newCourse;
+$('open-settings').onclick = openSettings;
+$('open-pair').onclick = openPairing;
+$('unpair').onclick = async () => { if ((await post('/api/unpair')).ok) { $('pair').close(); toast('התוסף נותק'); } };
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+$('picker').onchange = (e) => { upload([...e.target.files]); e.target.value = ''; };
+let depth = 0;
+const over = (on) => $('drop')?.classList.toggle('over', on);
+addEventListener('dragenter', () => { depth++; over(true); });
+addEventListener('dragleave', () => { if (!--depth) over(false); });
+addEventListener('dragover', (e) => e.preventDefault());
+// Anywhere on the page: next to the frame the browser would open the file instead.
+addEventListener('drop', (e) => { e.preventDefault(); depth = 0; over(false); upload([...e.dataTransfer.files]); });
 
-  $('#file-input').addEventListener('change', (e) => {
-    if (e.target.files.length) uploadFiles(e.target.files);
-    e.target.value = '';
-  });
-
-  $('#btn-theme').addEventListener('click', () => {
-    const order = ['system', 'light', 'dark'];
-    const next = order[(order.indexOf(state.settings.theme) + 1) % order.length];
-    setSetting({ theme: next });
-    toast(`מצב תצוגה: ${next === 'system' ? 'מערכת' : next === 'light' ? 'בהיר' : 'כהה'}`);
-  });
-  $('#btn-accent').addEventListener('click', () => {
-    const next = state.settings.accent === 'blue' ? 'pink' : 'blue';
-    setSetting({ accent: next });
-  });
-
-  // Settings segmented controls apply immediately (live preview).
-  $$('#set-theme button').forEach((b) =>
-    b.addEventListener('click', () => { setSetting({ theme: b.dataset.v }); syncSegmented('#set-theme', b.dataset.v); }));
-  $$('#set-accent button').forEach((b) =>
-    b.addEventListener('click', () => { setSetting({ accent: b.dataset.v }); syncSegmented('#set-accent', b.dataset.v); }));
-
-  $('#set-pick-output').addEventListener('click', async () => {
-    const { data } = await api('POST', '/api/pick-folder', { initial: $('#set-output-dir').value });
-    if (data.ok && data.path) $('#set-output-dir').value = data.path;
-    else if (data.error) toast(data.error);
-  });
-  $('#set-open-output').addEventListener('click', () => openFolder($('#set-output-dir').value));
-
-  // A file dropped outside the drop zone would replace this page in the tab.
-  ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (e) => e.preventDefault()));
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeSettings();
-  });
-}
-
-// --------------------------------------------------------------------------
-// boot
-// --------------------------------------------------------------------------
-function connectSSE() {
-  const es = new EventSource('/api/events');
-  es.onmessage = (e) => {
-    try {
-      state = JSON.parse(e.data);
-      render();
-    } catch (err) { /* ignore malformed */ }
-  };
-  es.onerror = () => { /* EventSource auto-reconnects */ };
-}
-
-async function boot() {
-  wireStatic();
-  try {
-    const { ok, data } = await api('GET', '/api/state');
-    if (ok) {
-      state = data;
-      render();
-    }
-  } catch (e) { /* SSE will populate */ }
-  connectSSE();
-}
-
-boot();
+const events = new EventSource('/api/events');
+events.onmessage = (e) => { state = JSON.parse(e.data); $('offline').hidden = true; draw(); if (location.hash === '#pair') { history.replaceState(null, '', '/'); openPairing(); } };
+events.onerror = () => { $('offline').hidden = false; };
+addEventListener('hashchange', () => { if (state && location.hash === '#pair') { history.replaceState(null, '', '/'); openPairing(); } });
