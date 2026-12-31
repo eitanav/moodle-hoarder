@@ -1,0 +1,270 @@
+# definite exam
+> אנחנו צריכים לדעת את זה למבחן?
+בטח שכן, זה הבסיס של הכול
+
+# definite exam
+> זה חומר למבחן לכל דבר ועניין
+אל תדלגו על זה
+
+# definite exam
+> תרשמו לכם ליד זה כוכבית, זה יבוא במבחן
+בוודאות
+
+# definite exam
+> בטוח אשאל על ההבדל בין מיטוזה למיוזה
+אז תלמדו את זה טוב
+
+# definite exam
+> The final exam will include two questions on dynamic programming
+and one on greedy algorithms
+
+# definite exam
+אז היום סיימנו את הפרק על אנזימים
+> זה יהיה במבחן
+אז תעברו על זה בבית
+
+# definite exam
+> אוקיי אז השאלה הראשונה במבחן תהיה על טבלאות גיבוב
+והשנייה על עצים
+
+# definite exam
+> Don't forget that this is on the exam
+next slide please
+
+# definite exam
+> במבחן תהיה שאלה אחת על משפט ערך הביניים
+והיא תהיה שווה עשרים נקודות
+
+# definite exam
+> Maybe you didn't notice, but this one is on the final exam.
+
+# definite exam
+> לא רק שזה יהיה במבחן, זה גם יהיה בעבודה.
+
+# definite exam
+> so the question on the exam is going to be exactly like this one
+
+# definite exam
+> תצפו לשאלה על זה
+כתבתי אותה כבר
+
+# definite exam
+> יש במבחן שאלה על רגרסיה, שאלה על התפלגות נורמלית ושאלה על מבחן t.
+
+# definite exam
+> אז מה יהיה במבחן? במבחן יהיו שלוש שאלות על עצי חיפוש
+ואחת על ערימות
+
+# definite exam
+> אתם שואלים אם זה למבחן, אז כן
+הכול למבחן
+
+# definite exam
+> זה יהיה במבחן? כן, זה יהיה במבחן.
+הלאה.
+
+# definite exam
+> האם זה נכלל במבחן?
+> השאלה הייתה אם זה נכלל במבחן, אז התשובה היא כן
+
+# definite exam
+> זה למבחן?
+כן.
+טוב, אז איפה היינו
+
+# definite exam
+@דנה לוי: אז הגענו לשיטה השלישית, והיא חישוב ישיר של המטריצה לפי ההגדרה שראינו קודם
+@רון כהן: > זה יהיה במבחן?
+@דנה לוי: כן, בהחלט
+@דנה לוי: בואו נמשיך לדוגמה הבאה שמופיעה בשקף
+
+# definite exam
+> אולי לא שמתם לב, אבל זה יהיה במבחן.
+טוב, שקף הבא.
+
+# definite key
+> it is very important to remember the units
+
+# negative skip
+> there is no way this is on the exam
+
+# negative skip
+> הורדתי את הנושא הזה מהמבחן השנה
+
+# negative skip
+> זה יהיה במבחן?
+ממש לא, זה מחוץ לחומר
+
+# negative skip
+> מה שאני אומרת עכשיו הוא מחוץ לחומר למבחן
+
+# negative skip
+> do we need to know the proof for the final?
+no no, only the statement
+
+# negative skip
+> אל תלמדו את זה למבחן, זה סתם סיפור
+
+# negative skip
+> לא צריך לדעת את זה למבחן
+
+# negative skip
+> את זה לא תראו במבחן
+אבל תראו את זה בקורס הבא
+
+# negative skip
+@דנה לוי: אז ככה מוכיחים את המשפט, וזה לוקח בערך עמוד וחצי של אלגברה די משעממת
+@רון כהן: > ההוכחה במבחן?
+@דנה לוי: לא, ההוכחה לא. רק השימוש במשפט
+@דנה לוי: בואו נראה איך משתמשים בו בתרגיל
+
+# negative skip
+> האם ההוכחה במבחן? לא.
+רק המשפט עצמו
+
+# negative skip
+> אין סיכוי שזה יהיה במבחן
+אל תדאגו
+
+# negative skip
+> I'm not going to ask about this on the exam
+
+# negative skip
+> מה שלא דיברנו עליו לא נכנס למבחן
+
+# question exam
+> איך זה יופיע במבחן?
+רגע, אני אדליק את המקרן
+
+# question exam
+> האם זה יהיה במבחן
+אני אענה על שאלות בסוף
+בואו נחזור לשקף
+
+# question exam
+> תגידו, יהיה דבר כזה במבחן?
+כמה זה שתיים בשלישית?
+
+# question exam
+> Is this going to be on the exam?
+Let me just finish the proof.
+So we take epsilon greater than zero.
+
+# question exam
+> זה יהיה במבחן?
+שאלה טובה. מה דעתכם?
+טוב, הלאה
+
+# question exam
+> what's on the exam?
+we'll have a review session for that
+
+# question exam
+> כולם שואלים אותי מה יהיה במבחן
+אני לא עונה על זה בהרצאה
+
+# question exam
+> אנחנו צריכים לזכור את זה למבחן?
+ועכשיו נעבור לנושא הבא, שהוא חוק אוהם
+
+# question exam
+> החומר של היום למבחן? לא שמעתי, תחזרי על השאלה
+אה אוקיי, אחרי ההפסקה
+
+# question exam
+> אפשר לשאול אם זה חומר למבחן?
+תשאל אותי בהפסקה
+
+# question exam
+@דנה לוי: המשפט הזה אומר שכל פונקציה רציפה בקטע סגור מקבלת מקסימום ומינימום בקטע
+@רון כהן: > אני חושב שזה יהיה במבחן
+@רון כהן: היה כזה אצל אחותי
+@דנה לוי: אז ניקח סדרה שמתכנסת לסופרמום של הפונקציה ונראה מה קורה בגבול
+
+# question key
+> is it important to know all the dates?
+one second, my microphone is off
+
+# reserved exam
+> אני חושב שזה יהיה במבחן אבל תבדקו מול המתרגלים
+
+# reserved exam
+> נראה לי שתהיה על זה שאלה במבחן
+
+# reserved exam
+> לרוב יש שאלה על זה במבחן
+
+# reserved exam
+> אני לא יודע אם זה יהיה במבחן, המתרגל כותב אותו
+
+# reserved exam
+> זה יהיה במבחן
+אבל אני לא מבטיחה כלום
+
+# reserved exam
+> אם זה יהיה במבחן, תקבלו את הנוסחה
+
+# reserved exam
+> שואלים אותי כל שנה אם זה במבחן, אז אני לא מתחייב
+מי שילמד את זה לא יפסיד
+
+# reserved exam
+> This might be on the exam.
+Let's go on.
+
+# reserved exam
+> אנחנו צריכים את זה למבחן?
+אני עוד לא יודעת, אני אגיד לכם בשיעור האחרון
+
+# reserved exam
+> הייתי מתכונן לשאלה על זה במבחן אם הייתי במקומכם
+
+# reserved exam
+> if this comes up on the exam you get the formula
+
+# reserved exam
+> פוטנציאלית זו שאלה למבחן
+לא מתחייבת
+
+# reserved exam
+> זה יהיה במבחן, כנראה.
+בואו נתקדם.
+
+# reserved exam
+> it's possible that I'll ask about it on the exam
+
+# reserved exam
+> לפעמים אני שואל על זה במבחן, לפעמים לא
+
+# reserved exam
+> Will that be on the final?
+It depends on how much we cover next week
+
+# reserved exam
+> זה למבחן?
+אולי. נראה איך נתקדם
+
+# reserved exam
+> זה קלאסי למבחן, כזה שאפשר לשאול במבחן
+
+# reserved exam
+> שאלות כאלה היו כבר במבחן כמה פעמים
+
+# reserved exam
+> אני לא מבטיח שזה יהיה במבחן, אבל כדאי ללמוד
+
+# reserved exam
+> עוד לא החלטתי אם זה ייכנס למבחן
+אני אעדכן במודל
+
+# reserved key
+> אולי חשוב לדעת את זה, לא בטוח
+
+# reserved skip
+> I don't think this will be on the exam
+
+# reserved skip
+> כנראה שזה לא יהיה במבחן
+
+# reserved skip
+> this probably won't be on the exam

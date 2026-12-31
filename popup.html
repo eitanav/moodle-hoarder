@@ -1,36 +1,51 @@
 <!doctype html>
-<html lang="he" dir="rtl" data-theme="auto" data-accent="warm">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <title>Moodle Hoarder</title>
 <script src="theme-bootstrap.js"></script>
 <link rel="stylesheet" href="ui/theme.css">
 <link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="ui/news.css">
 </head>
 <body>
 <header>
-  <img src="icons/icon-48.png" alt="" width="28" height="28">
-  <h1>Moodle Hoarder</h1>
-  <button class="btn small quiet" id="openHighlights"></button>
+  <img class="logo" src="icons/logo.svg" alt="" width="26" height="26">
+  <div class="who"><h1>Moodle Hoarder</h1><p id="origin"></p></div>
+  <button class="btn small quiet" id="openStudy"></button>
   <button class="btn icon" id="openOptions"></button>
 </header>
 <div id="update"></div>
 <section id="jobs" aria-live="polite"></section>
 <section id="queue"></section>
+<section id="news"></section>
 <main id="view"></main>
 <footer id="actions" hidden></footer>
 <datalist id="searchHistory"></datalist>
 <script src="settings.js"></script>
 <script src="i18n.js"></script>
+<script src="strings/study.js"></script>
+<script src="strings/look.js"></script>
+<script src="strings/site.js"></script>
+<script src="strings/transcriber.js"></script>
+<script src="strings/activities.js"></script>
+<!-- personal:start --><script src="strings/personal.js"></script><!-- personal:end -->
 <script src="lib/util.js"></script>
 <script src="lib/net.js"></script>
+<script src="lib/site.js"></script>
 <script src="lib/dates.js"></script>
 <script src="lib/idb.js"></script>
 <script src="lib/moodle.js"></script>
 <script src="lib/deadlines.js"></script>
+<script src="lib/news.js"></script>
 <script src="lib/zoom-list.js"></script>
+<script src="lib/transcriber.js"></script>
+<script src="lib/campus.js"></script>
 <script src="ui/dom.js"></script>
+<script src="ui/overlay.js"></script>
 <script src="ui/jobs.js"></script>
+<script src="ui/site.js"></script>
+<script src="ui/news.js"></script>
 <script src="popup.js"></script>
 <!-- dev:start --><script src="dev/updates.js"></script><script src="dev/popup-dev.js"></script><!-- dev:end -->
 </body>

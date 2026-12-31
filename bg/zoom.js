@@ -48,7 +48,7 @@
       el.id = ID;
       el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;cursor:progress';
       const root = el.attachShadow({ mode: 'open' });
-      root.innerHTML = '<style>div{position:absolute;inset-inline:0;top:20px;margin:auto;width:fit-content;max-width:min(440px,90vw);padding:14px 20px;border-radius:14px;background:#1d1826;color:#fff;font:500 15px/1.5 "Segoe UI",Arial,sans-serif;box-shadow:0 12px 40px #0006;text-align:center}</style><div role="status"></div>';
+      root.innerHTML = '<style>div{position:absolute;inset-inline:0;top:20px;margin:auto;width:fit-content;max-width:min(440px,90vw);padding:14px 20px;border-radius:10px;border-top:3px solid #F98012;background:#282828;color:#fff;font:500 15px/1.5 "Segoe UI",Arial,sans-serif;box-shadow:0 12px 40px #0006;text-align:center}</style><div role="status"></div>';
       document.documentElement.append(el);
     }
     const box = el.shadowRoot.querySelector('div');
@@ -96,12 +96,15 @@
   }
 
   // ----- Job frame -----
+  const RUN = { transcripts: runTranscripts, links: runLinks };
+  RUN.videos = runVideos; // video-only
   async function start(key, mode, m) {
+    if (!RUN[mode]) return { ok: false, error: 'unsupported' };
     if (active[key]) return { ok: false, error: 'busy' };
     if (resolverBusy) return { ok: false, error: 'resolver-busy' };
     const { settings } = await strings();
     const p = {
-      id: MH.randomId(), key, mode, tabId: m.tabId, frameId: m.frameId ?? 0, pageUrl: m.pageUrl || '', startedAt: Date.now(),
+      id: MH.randomId(), key, mode, local: !!m.local, tabId: m.tabId, frameId: m.frameId ?? 0, pageUrl: m.pageUrl || '', startedAt: Date.now(),
       format: settings.transcriptFormats, keep: settings.examHighlights !== false,
       parallel: clamp(mode === 'videos' ? settings.videoConcurrency : settings.transcriptConcurrency, 1, 3),
       recs: m.recordings.map(({ id, nth, page, topic, meetingId, date, duration, url }) => ({ id, nth, page, topic, meetingId, date, duration, url: zoomList.isRecUrl(url) ? url : '', status: 'waiting', error: '' })),
@@ -120,12 +123,12 @@
     const report = (patch) => (ctl.signal.aborted ? undefined : setJob(p.key, { ...counts(), ...patch }));
     try {
       await setJob(p.key, { id: p.id, kind: p.mode, state: 'running', phase: 'resolve', startedAt: p.startedAt, title: jobTitle(p.recs), current: '', message: '', reasons: {}, bytes: 0, resolved: 0, toResolve: 0, ...counts() }, { fresh: true });
-      const finish = p.mode === 'videos' ? await runVideos(p, ctl.signal, report) : p.mode === 'links' ? await runLinks(p, ctl.signal, report) : await runTranscripts(p, ctl.signal, report);
+      const finish = await RUN[p.mode](p, ctl.signal, report);
       if (ctl.signal.aborted) throw new MHError('cancelled');
       const reasons = {};
       for (const r of p.recs) if (r.status === 'failed') reasons[r.error || 'other'] = (reasons[r.error || 'other'] || 0) + 1;
-      const c = counts();
-      await setJob(p.key, { ...c, ...finish, state: 'done', phase: '', current: '', reasons, finishedAt: Date.now() });
+      const c = counts(), noTranscript = p.key === 'transcripts' && p.mode === 'transcripts' ? await MH.localAfterTranscripts?.(p) : 0;
+      await setJob(p.key, { ...c, ...finish, noTranscript, state: 'done', phase: '', current: '', reasons, finishedAt: Date.now() });
       const { t } = await strings();
       notify(t(`notif.${p.mode}.done`, { ok: c.total - c.failed, n: c.total }));
       await appendHistory({
@@ -134,17 +137,17 @@
       });
       await chrome.storage.local.remove(pendingKey(p.key));
     } catch (e) {
-      const cancelled = ctl.signal.aborted || e.code === 'cancelled';
+      const cancelled = ctl.signal.aborted || e.code === 'cancelled', paused = cancelled && !!active[p.key]?.paused;
       if (!cancelled) console.error('[MH] zoom', e);
-      await setJob(p.key, { ...counts(), state: cancelled ? 'cancelled' : 'error', current: '', message: cancelled ? '' : e.code || e.message, finishedAt: Date.now() });
+      await setJob(p.key, { ...counts(), state: paused ? 'paused' : cancelled ? 'cancelled' : 'error', current: '', message: cancelled ? '' : e.code || e.message, finishedAt: Date.now() });
       if (!cancelled) { const { t, lang } = await strings(); notify(t('notif.zoom.failed', { error: reasonText(lang, e.code || e.message) })); }
-      await chrome.storage.local.remove(pendingKey(p.key));
+      if (!paused) await chrome.storage.local.remove(pendingKey(p.key));
     } finally {
       ctl.abort();
       release();
       delete active[p.key];
       if (p.key === 'transcripts') await dropTemp();
-      if (p.key === 'videos') zoomPlayer.clearReferer();
+      if (p.key === 'videos') zoomPlayer.clearReferer(); // video-only
     }
   }
 
@@ -160,14 +163,15 @@
 
   // ----- Transcripts -----
   // Someone who turned the exam page off keeps nothing; rows are marked so that
-  // what they kept earlier stays.
+  // what they kept earlier stays. A job that can still go on needs its texts.
   async function dropTemp() {
-    if (active.transcripts) return;
+    if (active.transcripts || ['running', 'paused', 'interrupted'].includes((await getJob('transcripts'))?.state)) return;
     for (const r of await MH.idb.all('transcripts').catch(() => [])) if (r.temp) await MH.idb.del('transcripts', r.id).catch(() => {});
   }
   async function runTranscripts(p, signal, report) {
     const ch = channel();
     const trails = {};
+    const kept = (id) => MH.idb.get('transcripts', id).catch(() => null);
     const settle = async (rec, error) => {
       rec.status = error ? 'failed' : 'done'; rec.error = error || '';
       await savePending(p.key, p);
@@ -187,7 +191,8 @@
           got = await zoomPlayer.getTranscript(rec, signal);
         }
         checkDate(p, rec, got.info);
-        await MH.idb.put('transcripts', { id: rec.id, topic: rec.topic, date: rec.date, duration: rec.duration, url: rec.url, parts: rec.parts, startEpoch: got.info?.startEpoch || 0, text: got.vtt, source: 'zoom', at: Date.now(), via: got.via, ...(p.keep ? {} : { temp: true }) });
+        const old = await kept(rec.id); // the user's marks outlive a second download
+        await MH.idb.put('transcripts', { ...(old?.stars && { stars: old.stars }), ...(old?.hidden && { hidden: old.hidden }), ...(old?.review && { review: old.review }), id: rec.id, topic: rec.topic, date: rec.date, duration: rec.duration, url: rec.url, parts: rec.parts, startEpoch: got.info?.startEpoch || 0, text: got.vtt, source: 'zoom', at: Date.now(), via: got.via, ...(p.keep || (old && !old.temp) ? {} : { temp: true }) });
         await settle(rec);
       } catch (e) {
         if (signal.aborted) return;
@@ -195,7 +200,6 @@
         await settle(rec, e.code || 'other');
       }
     };
-    const kept = (id) => MH.idb.get('transcripts', id).catch(() => null);
     for (const rec of [...p.recs]) {
       const row = await kept(rec.id);
       if (rec.status === 'done' && !row) rec.status = 'waiting'; // the daily clean-up took it
@@ -220,7 +224,7 @@
     if (signal.aborted) throw new MHError('cancelled');
 
     await report({ phase: 'zip', current: '' });
-    const { t, lang } = await strings();
+    const { t, lang, settings } = await strings(), rules = await MH.examOptions(), campus = MH.campus.resolve(await MH.campus.last(), settings);
     const files = [], used = new Set(), marked = [];
     for (const rec of p.recs) {
       if (rec.status !== 'done') continue;
@@ -230,7 +234,8 @@
       const base = MH.uniquePath(used, `${stem(rec)}.txt`).slice(0, -4);
       if (p.format !== 'vtt') files.push({ path: `${base}.txt`, text: '\ufeff' + MH.toReadableText(cues) });
       if (p.format !== 'txt') files.push({ path: `${base}.vtt`, text: row.text, type: 'text/vtt;charset=utf-8' });
-      const highlights = MH.findHighlights(cues);
+      if (settings.exportMarkdown) files.push({ path: `${base}.md`, type: 'text/markdown;charset=utf-8', text: MH.toMarkdownText(cues, { title: rec.topic || base, about: [rec.date, rec.duration].filter(Boolean).join(' · '), url: rec.url }) });
+      const highlights = MH.findHighlights(cues, rules);
       if (highlights.length) marked.push({ ...row, highlights });
     }
     const ok = files.length;
@@ -238,7 +243,7 @@
       if (p.recs.some((r) => r.url)) await saveLinks(p, t);
       return { found: 0 };
     }
-    if (marked.length && p.keep) files.unshift({ path: `${t('hl.filename')}.html`, text: MH.highlightsDoc(marked, { lang, t }), type: 'text/html;charset=utf-8' });
+    if (marked.length && p.keep) files.unshift({ path: `${t('hl.filename')}.html`, text: MH.highlightsDoc(marked, { lang, t, campus }), type: 'text/html;charset=utf-8' });
     files.push({ path: `${t('zoom.links.filename')}.txt`, text: '\ufeff' + linksText(p, t) });
     if (Object.keys(trails).length) {
       files.push({ path: '_debug.json', type: 'application/json', text: JSON.stringify({ schema: 'moodle-hoarder.zoom-transcripts-debug.v2', version: chrome.runtime.getManifest().version, at: new Date().toISOString(), failed: p.recs.filter((r) => r.status === 'failed').map((r) => ({ topic: r.topic, date: r.date, error: r.error, tried: trails[r.id] || [] })) }, null, 2) });
@@ -276,6 +281,9 @@
   }
 
   // ----- Videos -----
+  // The store version has none of this: a lecturer can forbid downloading a
+  // recording in Zoom, and nothing dependable tells an extension that.
+  // video:start
   const progress = new Map(); // key -> { received, size }
   async function runVideos(p, signal, report) {
     const toCapture = channel(), toDownload = channel();
@@ -293,6 +301,9 @@
         const got = await zoomPlayer.getVideo(rec, signal);
         checkDate(p, rec, got.info);
         rec.signed = got.url;
+        // Not its place in the list: the parts of a recording are added in the
+        // middle, and one video would be taken for another.
+        rec.key = rec.key || MH.randomId();
         const file = new URL(rec.signed).pathname;
         if (seen.has(file)) return settle(rec, 'duplicate'); // better to say so than to save one video under two names
         seen.add(file);
@@ -304,13 +315,13 @@
       await report({ phase: 'download', current: rec.date || rec.topic });
       const attempt = async () => {
         await zoomPlayer.setReferer(new URL(rec.url).origin);
-        return askOffscreen({ type: 'video', key: `${p.id}_${p.recs.indexOf(rec)}`, url: rec.signed });
+        return askOffscreen({ type: 'video', key: rec.key, url: rec.signed });
       };
       let r = await attempt();
       if (!r.ok && ['http', 'expired', 'changed'].includes(r.code) && !signal.aborted) {
         try { rec.signed = (await zoomPlayer.getVideo(rec, signal, { skipDirect: true })).url; r = await attempt(); } catch (e) { r = { ok: false, code: e.code }; }
       }
-      progress.delete(`${p.id}_${p.recs.indexOf(rec)}`);
+      progress.delete(rec.key);
       if (signal.aborted) return;
       if (!r.ok) return settle(rec, r.code || 'other');
       const saved = await saveUrl({ url: r.blobUrl, filename: `${stem(rec)}.mp4`, label: rec.topic });
@@ -326,11 +337,13 @@
     return { bytes };
   }
   on('off-video-progress', async (m) => {
+    if (MH.localVideoProgress?.(m)) return;
     if (!active.videos) return; // a restarted worker re-joins through resume()
     progress.set(m.key, { received: m.received, size: m.size });
     const list = [...progress.values()];
     await setJob('videos', { received: list.reduce((n, x) => n + x.received, 0), size: list.every((x) => x.size) ? list.reduce((n, x) => n + x.size, 0) : 0, parallel: list.length });
   });
+  // video:end
 
   // ----- Messages -----
   on('mh-zoom-start', (m) => start(m.mode === 'videos' ? 'videos' : 'transcripts', m.mode, m));
@@ -338,6 +351,7 @@
     if (active[m.key]) active[m.key].ctl.abort();
     else { await chrome.storage.local.remove(pendingKey(m.key)); await setJob(m.key, { state: 'cancelled', finishedAt: Date.now() }); }
   });
+  on('mh-zoom-pause', (m) => { const job = active[m.key]; if (job) { job.paused = true; job.ctl.abort(); } return { ok: !!job }; });
   on('mh-zoom-resume', (m) => resume(m.key));
 
   // Continue a job whose worker is gone. Recordings whose address was never
@@ -346,6 +360,8 @@
     if (active[key]) return { ok: false, error: 'busy' };
     const p = (await chrome.storage.local.get(pendingKey(key)))[pendingKey(key)];
     if (!p) return { ok: false, error: 'nothing to resume' };
+    // The other job is reading addresses, and two cannot share the list.
+    if (resolverBusy && p.recs.some((r) => r.status === 'waiting' && !r.url)) return { ok: false, error: 'resolver-busy' };
     if (p.tabId != null && !(await chrome.tabs.get(p.tabId).catch(() => null))) p.tabId = null;
     run(p);
     return { ok: true };

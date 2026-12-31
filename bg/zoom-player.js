@@ -181,6 +181,7 @@
     } catch (e) { e.trail = trail; throw e; }
   }
 
+  // video:start
   // ----- Video -----
   // Screen share with camera is the lecture as students saw it, so it wins;
   // otherwise the largest picture.
@@ -248,6 +249,8 @@
     ruleOrigin = '';
     await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [RULE_ID] }).catch(() => {});
   }
+  // video:end
 
-  MH.zoomPlayer = { getTranscript, getVideo, setReferer, clearReferer, closeLeftovers };
+  MH.zoomPlayer = { getTranscript, closeLeftovers };
+  Object.assign(MH.zoomPlayer, { getVideo, setReferer, clearReferer }); // video-only
 })(self.MH = self.MH || {});

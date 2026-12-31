@@ -37,13 +37,15 @@ test('popup: keyboard shortcuts, open/close all, search suggestions', () => with
   const course = await b.open(`${M}/course/view.php?id=101`);
   let p = await b.popup(course);
   await ready(p);
-  const on = () => p.locator('.item input:checked').count(), shown = () => p.locator('.item:visible').count();
-  const all = await p.locator('.item').count(), before = await on();
+  const on = () => p.locator('.item input:checked').count(), shown = () => p.locator('label.item:visible').count(); // a closed item has no label: nothing to pick
+  const all = await p.locator('label.item').count(), before = await on();
   assert.ok(before < all);
   await p.locator('body').press('Control+KeyA');
   assert.equal(await on(), all);
-  await p.locator('.fold').click(); assert.equal(await shown(), 0);
-  await p.locator('.fold').click(); assert.equal(await shown(), all);
+  const closed = p.locator('.item.locked');
+  assert.match(await closed.innerText(), /פתרון מטלה 1\s+לא זמין אלא אם/); assert.ok(await closed.locator('input').isDisabled());
+  await p.locator('.fold').click(); await until(async () => (await shown()) === 0, 'closed'); // it slides
+  await p.locator('.fold').click(); await until(async () => (await shown()) === all, 'open again');
   await p.locator('.search input').fill('הרצאה'); await p.locator('.search input').press('Tab');
   await until(async () => (await b.store('mh-search-history'))['mh-search-history']?.[0] === 'הרצאה', 'search kept');
   await p.close();
@@ -105,12 +107,13 @@ test('finished jobs leave the popup, and never push the list out', () => withBro
 test('course: nothing is lost without a word', () => withBrowser(async (b) => {
   const course = await b.open(`${M}/course/view.php?id=107`);
   const p = await b.popup(course);
-  await ready(p); assert.match(await p.locator(MAIN).innerText(), /הורדת 9 פריטים/); // links of week 1 are on, although "general" is empty
+  await ready(p); assert.match(await p.locator(MAIN).innerText(), /הורדת 10 פריטים/); // links of week 1 are on, although "general" is empty
   await p.locator(MAIN).click();
   const job = await b.job('course');
   assert.equal(job.state, 'done', job.message); assert.equal(job.failed, 1);
   const z = readZip((await b.file(/קורס מוזר\.zip$/)).path), names = Object.keys(z), all = names.join('\n');
-  assert.match(all, /01 - שבוע 1\/מצגת פתיחה\.pdf|01 - שבוע 1\/slides-week1\.pdf/);
+  assert.match(all, /02 - שבוע 1\/מצגת פתיחה\.pdf|02 - שבוע 1\/slides-week1\.pdf/);
+  assert.match(text(z, names.find((n) => /עמוד הקורס\.html$/.test(n))), /<h2>שבוע 1<\/h2>[\s\S]*המצגת/); // what is written between the activities
   assert.match(all, /תרגיל קצר\/הנחיות\.html/);
   assert.doesNotMatch(all, /accessibility|file\.html/);
   assert.match(text(z, 'info.txt'), /old-site\.pdf: .*כניסה/); assert.match(text(z, 'info.txt'), /old-course\.pdf: אין קובץ/);
@@ -158,6 +161,7 @@ test('course: not saved means not downloaded', () => withBrowser(async (b) => {
 }));
 
 test('several courses: "continue" does not repeat the finished ones', () => withBrowser(async (b) => {
+  await b.evalSw(() => updateSetting('resumeAfterLogin', false)); // or it would not wait for the button, see site.test.mjs
   b.state.trap = (u) => { if (u.pathname === '/course/view.php' && u.searchParams.get('id') === '101') b.state.loggedIn = false; };
   await b.evalSw((M) => MH.startCourseJob({ kind: 'courses', courses: [104, 101].map((id) => ({ courseId: String(id), courseName: String(id), courseUrl: `${M}/course/view.php?id=${id}` })) }), M);
   const j = await b.job('course'); assert.deepEqual([j.state, j.message], ['error', 'auth']);

@@ -1,0 +1,513 @@
+# negative skip
+> במבחן זה לא יהיה
+
+# negative skip
+> בבחינה לא יהיו שאלות על פרק שבע
+
+# negative skip
+> במבחן לא תצטרכו לפתח את הנוסחה הזאת לבד
+
+# negative skip
+> במבחן אין שאלות על ההיסטוריה של התחום
+
+# negative skip
+> המבחן לא יכלול את הנספח של הספר
+
+# negative skip
+> המבחן הזה לא מכסה את שלושת השיעורים האחרונים
+
+# negative skip
+> בבחינה לא נשאל על השמות של החוקרים
+
+# negative skip
+> במבחן אף פעם לא היו הוכחות וגם השנה לא יהיו
+
+# negative skip
+> On the exam you will not be asked to prove it.
+
+# negative skip
+> The final will not include chapter seven.
+
+# negative skip
+> The exam won't cover the last two lectures.
+
+# negative skip
+> Chapter seven is excluded from the exam.
+
+# negative skip
+> There will be no questions about dates on the exam.
+
+# negative skip
+> The midterm does not include the lab part.
+
+# negative skip
+> On the test, there won't be any proofs.
+
+# negative skip
+> מבחינתי הפרק הזה בחוץ, במבחן הוא לא יופיע
+
+# reserved exam
+> זה יהיה במבחן אם נספיק
+
+# reserved exam
+> זה יהיה במבחן רק אם נספיק לעבור על זה בשבוע הבא
+
+# reserved exam
+> אם נספיק להגיע לזה אז זה יהיה במבחן
+
+# reserved exam
+> אם נגיע לפרק הזה, הוא ייכנס למבחן
+
+# reserved exam
+> This will be on the exam if we get to it.
+
+# reserved exam
+> If we have time for it next week, then it will be on the exam.
+
+# reserved exam
+> It will be on the exam, provided we finish the chapter.
+
+# reserved exam
+> זה יהיה במבחן בתנאי שנסיים את הפרק
+
+# reserved exam
+> שמעתי שזה יהיה במבחן
+
+# reserved exam
+> הסטודנטים בשנה הקודמת חשבו שזה יהיה במבחן
+
+# reserved exam
+> יש שמועה שהנושא הזה יהיה במבחן
+
+# reserved exam
+> אף אחד לא אמר שזה יהיה במבחן
+
+# reserved exam
+> זה לא נכון שזה יהיה במבחן
+
+# reserved exam
+> אל תחשבו שזה יהיה במבחן
+
+# reserved exam
+> אתם מפחדים שזה יהיה במבחן
+
+# reserved exam
+> Nobody said this will be on the exam.
+
+# reserved exam
+> Don't assume that this will be on the exam.
+
+# reserved exam
+> Students always think this is on the exam.
+
+# reserved exam
+> I heard this will be on the exam.
+
+# reserved exam
+> זה יהיה במבחן? מי אמר שזה יהיה במבחן
+
+# reserved exam
+> לא הייתי בונה על זה שזה יהיה במבחן
+
+# reserved exam
+> בקורס המקביל זה יהיה במבחן
+
+# reserved exam
+> עדיין לא סגור אם זה יהיה במבחן
+
+# reserved exam
+> המתרגל שלכם טוען שזה יהיה במבחן
+
+# reserved exam
+> It would be nice if this were on the exam.
+
+# question exam
+> זה יהיה במבחן נכון
+אז השקף הבא מדבר על קצב התגובה
+
+# question exam
+> ומה שעשינו היום גם במבחן
+מי שאל
+
+# question exam
+> do we have to know the proof for the exam
+ok next slide please
+
+# question exam
+> רציתי לשאול אם ההוכחה הזאת גם במבחן
+תזכירו לי בסוף השיעור
+
+# question exam
+> is chapter four on the final or not
+let me find the slide first
+
+# question exam
+> מישהו שאל בצ'אט, הפרק הזה במבחן?
+רגע אני מחפש את השקף
+
+# definite exam
+> אל תגידו שלא אמרתי, זה יהיה במבחן
+
+# definite exam
+> זה יהיה במבחן, אז אל תוותרו על התרגיל הזה
+
+# definite exam
+> זה יהיה במבחן ואין על מה להתווכח
+
+# definite exam
+> אין ספק שזה יהיה במבחן
+
+# definite exam
+> לא משנה מה אתם חושבים על הפרק הזה, הוא יהיה במבחן
+
+# definite exam
+> מי שלא היה בשיעור הקודם, החומר הזה יהיה במבחן
+
+# definite exam
+> זה יהיה במבחן גם אם לא נספיק לחזור על זה
+
+# definite exam
+> אם לא הבנתם עד עכשיו, המשפט הזה יהיה במבחן
+
+# definite exam
+> זה יהיה במבחן, אם יש שאלות תעצרו אותי
+
+# definite exam
+> You can't avoid it, this will be on the exam.
+
+# definite exam
+> This will be on the exam, so don't skip it.
+
+# definite exam
+> There is no doubt this will be on the exam.
+
+# definite exam
+> לא סתם אני חוזרת על זה, זה יהיה במבחן
+
+# definite exam
+> אמרתי לכם כבר שזה יהיה במבחן
+
+# definite exam
+> אל תפספסו את זה, שאלה כזאת תהיה במבחן
+
+# definite exam
+> Don't say I didn't warn you, this will be on the exam.
+
+# definite exam
+> זה יהיה במבחן, בלי שום קשר למה שכתוב בסילבוס
+
+# definite exam
+> The exam will include everything up to chapter nine, but no essay question.
+
+# definite exam
+> במבחן תהיה שאלה על זה ולא תהיה בחירה
+
+# negative skip
+> את ההוכחה הזאת לא תראו במבחן
+
+# negative skip
+> המבחן לא מכסה את הפרק הזה
+
+# negative skip
+> בבחינה לא תישאלו על התאריכים
+
+# negative skip
+> The test does not cover chapter nine
+
+# negative skip
+> no proofs will be on the exam
+
+# negative skip
+> none of this is on the exam
+
+# negative skip
+> זה לא חומר למבחן
+
+# negative skip
+> שום דבר מזה לא יהיה במבחן
+
+# negative skip
+> אף שאלה על זה לא תהיה במבחן
+
+# negative skip
+> לא זה ולא ההוכחה יהיו במבחן
+
+# reserved exam
+> בתיאוריה זה יכול להיות במבחן
+
+# reserved exam
+> זה יהיה במבחן אלא אם נחליט אחרת
+
+# reserved exam
+> תניחו שזה יהיה במבחן
+
+# reserved exam
+> זה היה אמור להיות במבחן
+
+# reserved exam
+> נראה לי שזה יהיה במבחן
+
+# reserved exam
+> assuming we finish today, this will be on the exam
+
+# reserved exam
+> אני לא אומר שזה יהיה במבחן
+
+# reserved exam
+> אי אפשר לדעת אם זה יהיה במבחן
+
+# reserved exam
+> לא בטוח בכלל שזה יהיה במבחן
+
+# reserved exam
+> it's not certain that this will be on the exam
+
+# reserved exam
+> ועדת הלימודים עוד צריכה להחליט אם זה יהיה במבחן
+
+# reserved exam
+> מישהו הפיץ שזה יהיה במבחן
+
+# reserved exam
+> האגודה פרסמה שזה יהיה במבחן
+
+# reserved exam
+> כתבו בקבוצה שזה יהיה במבחן
+
+# reserved exam
+> they told me it will be on the exam
+
+# reserved exam
+> maybe I will put this on the exam
+
+# question exam
+> זה יהיה במבחן או לא
+טוב אז איפה היינו
+
+# question exam
+> אפשר לדעת אם זה יהיה במבחן
+אנחנו בשקף שבע עכשיו
+
+# question exam
+> so this is on the exam right
+where were we
+
+# question exam
+> רגע, אז זה כן במבחן?
+אני ממשיכה לשקף הבא
+
+# definite exam
+> תדעו שזה יהיה במבחן
+
+# definite exam
+> כבר אמרתי לכם, זה יהיה במבחן
+
+# definite exam
+> אני רוצה שתבינו שזה יהיה במבחן ולא לחינם אני מתעכבת
+
+# definite exam
+> זה יהיה במבחן, כן, גם בשנה הזאת
+
+# definite exam
+> remember that this will be on the exam
+
+# definite exam
+> this will be on the exam whether you like it or not
+
+# definite exam
+> במבחן יהיו שלוש שאלות, אחת מהן על זה
+
+# definite exam
+> את הנוסחה עצמה תקבלו במבחן
+
+# definite exam
+> כמו שאתם יודעים זה יהיה במבחן
+
+# definite exam
+> זה יהיה במבחן, אין ברירה
+
+# definite exam
+> אל תשאלו אותי שוב, זה יהיה במבחן
+
+# definite exam
+> אתם לא חייבים להסכים איתי אבל זה יהיה במבחן
+
+# definite exam
+> The midterm will cover chapters one to four, not five.
+
+# negative skip
+> את החלק הזה אתם יכולים לשכוח מבחינת המבחן
+
+# negative skip
+> בוא נגיד ככה, למבחן זה לא נכנס
+
+# negative skip
+> השנה אנחנו מורידים את זה מהמבחן
+
+# negative skip
+> You are not responsible for this on the final
+
+# negative skip
+> We decided to take this out of the exam
+
+# negative skip
+> none of these derivations will show up on the test
+
+# negative skip
+> זה לא מה שיהיה במבחן
+
+# reserved exam
+> הבודק של שנה שעברה התעקש שזה יהיה במבחן
+
+# reserved exam
+> אני מתערבת איתכם שזה יהיה במבחן
+
+# reserved exam
+> קראתי בפורום שזה יהיה במבחן
+
+# reserved exam
+> אפשר להמר שזה יהיה במבחן
+
+# reserved exam
+> לו זה היה תלוי בי זה היה במבחן
+
+# reserved exam
+> היינו רוצים שזה יהיה במבחן
+
+# reserved exam
+> someone posted that this will be on the exam
+
+# reserved exam
+> my colleague insists it will be on the final
+
+# reserved exam
+> I wish this was on the exam
+
+# reserved exam
+> the syllabus used to say this is on the exam
+
+# reserved exam
+> there is a fifty percent chance this will be on the exam
+
+# reserved exam
+> יש סיכוי של חמישים אחוז שזה יהיה במבחן
+
+# reserved exam
+> צריך לראות אם זה יהיה במבחן
+
+# reserved exam
+> מה יקרה אם זה יהיה במבחן
+
+# reserved exam
+> בגרסה הישנה של הקורס זה היה במבחן
+
+# reserved exam
+> בואו נדמיין שזה יהיה במבחן
+
+# question exam
+> אז מה בעצם יהיה במבחן
+רגע אחד אני מחליפה שקף
+
+# question exam
+> יש מצב שזה במבחן
+נמשיך
+
+# question exam
+> when you say important do you mean it will be on the exam
+let me finish the point
+
+# question exam
+> could this be on the exam
+moving on to slide nine
+
+# definite exam
+> הנושא שלמדנו היום יהיה במבחן
+
+# definite exam
+> הפרק שהמתרגל העביר יהיה במבחן
+
+# definite exam
+> תרשמו לעצמכם שזה יהיה במבחן
+
+# definite exam
+> אני מודיעה מראש שזה יהיה במבחן
+
+# definite exam
+> חשוב שתדעו שזה יהיה במבחן
+
+# definite exam
+> I am telling you that this will be on the exam
+
+# definite exam
+> make a note that this will be on the exam
+
+# definite exam
+> תתרגלו את זה כי זה יהיה במבחן
+
+# definite exam
+> the proof we did today will be on the exam
+
+# definite exam
+> אני כבר מגלה לכם שזה יהיה במבחן
+
+# definite exam
+> as I said last week this will be on the exam
+
+# definite exam
+> בגלל שזה יהיה במבחן אני מתעכבת על זה
+
+# reserved exam
+> הלוואי שזה יהיה במבחן
+
+# reserved exam
+> יכול מאוד להיות שזה יהיה במבחן
+
+# reserved exam
+> במסלול הערב זה יהיה במבחן
+
+# reserved exam
+> אני עוד מתלבטת אם זה יהיה במבחן
+
+# negative skip
+> זה יהיה במבחן? בחיים לא
+
+# negative skip
+> תירגעו, זה בטח לא יהיה במבחן
+
+# reserved exam
+> some of you emailed me that this will be on the exam
+
+# reserved exam
+> last time it was on the exam
+
+# negative skip
+> you can forget about seeing this on the exam
+
+# reserved exam
+> depending on time this will be on the exam
+
+# reserved exam
+> או שזה יהיה במבחן או שזה יהיה בעבודה
+
+# reserved exam
+> either this will be on the exam or in the paper
+
+# reserved exam
+> זה כמעט בטוח יהיה במבחן
+
+# question exam
+> תגידי זה יהיה במבחן
+אני שמחה ששאלת, נדבר על זה בסוף
+
+# question exam
+> האם כדאי לי ללמוד את זה, זה יהיה במבחן?
+בואו נתקדם
+
+# reserved exam
+> בקיץ זה יהיה במבחן ובחורף לא
+
+# reserved exam
+> בעיקרון זה יהיה במבחן
+
+# reserved exam
+> תלוי בקצב שלנו, זה יהיה במבחן

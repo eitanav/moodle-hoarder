@@ -1,0 +1,45 @@
+# Virtual memory.pdf | מערכות הפעלה | 7
+Operating Systems - Week 7
+Virtual Memory
+Dr. Lev, Department of Computer Science
+Reading: Silberschatz, chapters 9 and 10
+---
+Why virtual memory?
+Every process sees its own private address space, starting at zero.
+Isolation: one process cannot read or damage the memory of another.
+Programs can be larger than the physical RAM of the machine.
+The programmer does not need to know where in RAM the data really is.
+---
+Pages and frames
+The virtual address space is divided into pages, usually 4 KB each.
+Physical memory is divided into frames of the same size.
+The page table maps every virtual page to a physical frame.
+An address has two parts: the page number and the offset inside the page. The offset is not translated.
+---
+The TLB
+A page table lives in RAM, so every access would need two memory reads.
+The Translation Lookaside Buffer is a small, fast cache inside the MMU that keeps recent translations.
+A hit costs about one cycle. A miss requires a walk of the page table.
+On a context switch the TLB must be flushed, unless entries carry an address space identifier (ASID).
+---
+Page faults
+The page is not in RAM: the valid bit in the page table entry is 0 and the CPU raises an exception.
+The operating system finds the page on disk, loads it into a free frame, updates the table and restarts the instruction.
+A fault that needs the disk costs milliseconds, around 100,000 times more than a normal access.
+---
+Page replacement
+When no frame is free, a victim page must be evicted. A dirty page is written back to disk first.
+FIFO: evict the oldest page. Simple, but suffers from Belady's anomaly: more frames can cause more faults.
+OPT: evict the page that will be used furthest in the future. Impossible to implement, used as a baseline.
+LRU: evict the page that was not used for the longest time. Good, but exact bookkeeping is expensive.
+Clock (second chance): approximates LRU with one reference bit per page.
+---
+Thrashing
+When the working sets of all processes together do not fit in RAM, the system spends most of its time swapping and almost no real work gets done.
+Signs: CPU utilization drops while the disk is constantly busy.
+Cure: reduce the number of running processes, or add memory.
+---
+Copy on write
+fork() does not copy the memory of the parent. Both processes share the same frames, marked read only.
+Only when one of them writes does the kernel copy that single page.
+This makes fork followed by exec very cheap.

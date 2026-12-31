@@ -79,6 +79,7 @@ const MH_STRINGS = {
   'zoom.go.videos': ['סרטונים', 'Videos'],
   'zoom.go.links': ['קישורים', 'Links'],
   'zoom.hint': ['בזמן איסוף הקישורים הלשונית של Zoom עובדת לבד, ולא לוחצים בה. אחר כך הכול ברקע.', 'While links are collected, the Zoom tab works by itself, so do not click in it. After that everything runs in the background.'],
+  'zoom.videos.note': ['סרטון מורידים רק אם המרצה מתיר.', 'Download a video only if the lecturer allows it.'],
   'zoom.single': ['הורדת ההקלטה הפתוחה בלשונית הזו.', 'Download the recording open in this tab.'],
   'zoom.busy.title': ['הלשונית הזו באמצע עבודה', 'This tab is busy'],
   'zoom.busy.text': ['אוסף כרגע קישורים מהרשימה. אפשר לפתוח את התוסף שוב כשזה ייגמר.', 'Links are being collected from the list. Open the extension again when it is done.'],
@@ -102,6 +103,7 @@ const MH_STRINGS = {
   'job.current': ['{name}', '{name}'],
   'job.capture': ['מכין קישור: {name}', 'Preparing link: {name}'],
   'job.zip': ['אורז לקובץ ZIP', 'Packing the ZIP'],
+  'job.text': ['קורא את הטקסט: {name}', 'Reading the text: {name}'],
   'job.resolve': ['אוסף קישורים מהרשימה: {i} מתוך {n}', 'Collecting links from the list: {i} of {n}'],
   'job.course.of': ['קורס {i} מתוך {n}', 'Course {i} of {n}'],
   'job.course.done': ['ירדו {n} קבצים ({size})', '{n} files downloaded ({size})'],
@@ -112,13 +114,15 @@ const MH_STRINGS = {
   'job.transcripts.done': ['{ok} מתוך {n} תמלולים ירדו', '{ok} of {n} transcripts downloaded'],
   'job.videos.done': ['{ok} מתוך {n} סרטונים ירדו', '{ok} of {n} videos downloaded'],
   'job.links.done': ['{ok} מתוך {n} קישורים נאספו', '{ok} of {n} links collected'],
-  'job.highlights': ['{n} רגעים שהמרצה סימן כחשובים', '{n} moments the lecturer marked as important'],
-  'job.highlights|1': ['רגע אחד שהמרצה סימן כחשוב', 'One moment the lecturer marked as important'],
+  'job.highlights': ['{n} רגעים שאולי חשובים למבחן. מועמדים, לא אושרו.', '{n} moments that may matter for the exam. Candidates, not confirmed.'],
+  'job.highlights|1': ['רגע אחד שאולי חשוב למבחן. מועמד, לא אושר.', 'One moment that may matter for the exam. A candidate, not confirmed.'],
   'job.interrupted': ['ההורדה נעצרה כשהדפדפן נסגר', 'The download stopped when the browser closed'],
   'job.error': ['ההורדה נעצרה', 'The download stopped'],
   'job.failed': ['{n} לא ירדו', '{n} not downloaded'],
   'job.failed|1': ['אחד לא ירד', 'One not downloaded'],
   'job.resume': ['המשך', 'Continue'],
+  'job.pause': ['השהיה', 'Pause'],
+  'job.paused': ['ההורדה מושהית', 'The download is paused'],
   'job.cancel': ['ביטול', 'Cancel'],
   'job.hide': ['הסתרה', 'Hide'],
 
@@ -193,9 +197,11 @@ const MH_STRINGS = {
   'hl.title': ['חשוב למבחן', 'For the exam'],
   'hl.filename': ['חשוב למבחן', 'For the exam'],
   'hl.open': ['לצפייה', 'View'],
-  'hl.note': ['רגעים בהקלטות שבהם המרצה אמר שמשהו חשוב או יופיע במבחן. הזיהוי נעשה לפי מילים, במחשב הזה בלבד, ולכן הוא יכול לפספס או לטעות.', 'Moments where the lecturer said something is important or will be on the exam. Found by matching words, on this computer only, so it can miss things or be wrong.'],
+  'hl.note': ['רגעים בהקלטות שבהם נאמר שמשהו חשוב או יופיע במבחן. הזיהוי אוטומטי, במחשב הזה בלבד, והוא יכול לפספס או לטעות.', 'Moments where somebody said that something is important or will be on the exam. Found automatically, on this computer only, so it can miss things or be wrong.'],
   'hl.all': ['כל ההקלטות', 'All recordings'],
   'hl.search': ['חיפוש בכל מה שנאמר', 'Search everything that was said'],
+  'hl.candidate': ['מועמד, לא אושר', 'Candidate, not confirmed'],
+  'hl.candidate.note': ['אלה מועמדים בלבד, והמרצה לא אישר אותם. כדאי לבדוק מול הסילבוס.', 'These are candidates only, not confirmed by the lecturer. Check them against the syllabus.'],
   'hl.cat.all': ['הכול', 'All'],
   'hl.cat.exam': ['מבחן', 'Exam'],
   'hl.cat.key': ['חשוב', 'Important'],
@@ -219,7 +225,6 @@ const MH_STRINGS = {
   'hl.none.here': ['לא נמצאו רגעים כאלה בהקלטה הזו.', 'No such moments in this recording.'],
   'hl.none.cat': ['אין כלום בקטגוריה הזו.', 'Nothing in this category.'],
   'hl.none.search': ['החיפוש לא מצא כלום.', 'The search found nothing.'],
-  'hl.more': ['ועוד {n}. בחירת הקלטה אחת או חיפוש יצמצמו את הרשימה.', '{n} more. Pick one recording or search to narrow the list.'],
 
   // Options
   'opt.saved': ['נשמר', 'Saved'],
@@ -243,10 +248,6 @@ const MH_STRINGS = {
   'set.theme.auto': ['אוטומטי', 'Automatic'],
   'set.theme.light': ['בהיר', 'Light'],
   'set.theme.dark': ['כהה', 'Dark'],
-  'set.accentColor': ['צבע', 'Colour'],
-  'set.accentColor.hint': ['הצבע של הכפתורים והקישורים.', 'The colour of buttons and links.'],
-  'set.accentColor.orange-pink': ['פטל', 'Raspberry'],
-  'set.accentColor.blue-ariel': ['כחול', 'Blue'],
   'set.compactMode': ['רשימות צפופות', 'Compact lists'],
   'set.compactMode.hint': ['שורה אחת לכל פריט, לקורסים עם הרבה קבצים.', 'One line per item, for courses with many files.'],
   'set.zipLayout': ['סידור התיקיות', 'Folder layout'],
@@ -295,10 +296,15 @@ const MH_STRINGS = {
   'opt.storage.temp.clear': ['מחיקה', 'Delete'],
   'opt.storage.temp.clear.confirm': ['למחוק את הקבצים הזמניים? הורדה שנעצרה תתחיל מההתחלה.', 'Delete temporary files? A stopped download will start over.'],
   'opt.storage.tr': ['תמלולים', 'Transcripts'],
-  'opt.storage.tr.hint': ['{n} תמלולים בעמוד "חשוב למבחן".', '{n} transcripts on the "For the exam" page.'],
-  'opt.storage.tr.hint|1': ['תמלול אחד בעמוד "חשוב למבחן".', 'One transcript on the "For the exam" page.'],
+  'opt.storage.tr.hint': ['{n} תמלולים במרכז הלימוד.', '{n} transcripts on the study page.'],
+  'opt.storage.tr.hint|1': ['תמלול אחד במרכז הלימוד.', 'One transcript on the study page.'],
   'opt.storage.tr.clear': ['מחיקה', 'Delete'],
   'opt.storage.tr.clear.confirm': ['למחוק מהתוסף את כל התמלולים והכוכבים? קבצים שכבר ירדו למחשב יישארו.', 'Delete all transcripts and stars from the extension? Files already downloaded stay.'],
+  'opt.storage.docs': ['טקסט של קובצי הקורס', 'Text of course files'],
+  'opt.storage.docs.hint': ['הטקסט של {n} קבצים, לחיפוש ולשאלות במרכז הלימוד.', 'The text of {n} files, for search and questions on the study page.'],
+  'opt.storage.docs.hint|1': ['הטקסט של קובץ אחד, לחיפוש ולשאלות במרכז הלימוד.', 'The text of one file, for search and questions on the study page.'],
+  'opt.storage.docs.clear': ['מחיקה', 'Delete'],
+  'opt.storage.docs.clear.confirm': ['למחוק מהתוסף את הטקסט של כל קובצי הקורס? קבצים שכבר ירדו למחשב יישארו.', 'Delete the text of all course files from the extension? Files already downloaded stay.'],
   'opt.reset': ['חזרה להגדרות ההתחלתיות', 'Back to the original settings'],
   'opt.reset.hint': ['ההיסטוריה והתמלולים נשארים.', 'History and transcripts stay.'],
   'opt.reset.btn': ['איפוס', 'Reset'],
@@ -330,7 +336,7 @@ const MH_STRINGS = {
   'opt.feedback.text': ['מה קרה, ובאיזה דף?', 'What happened, and on which page?'],
   'opt.feedback.send': ['שליחה', 'Send'],
   'opt.feedback.sending': ['שולח…', 'Sending…'],
-  'opt.feedback.sent': ['נשלח. תודה!', 'Sent. Thank you!'],
+  'opt.feedback.sent': ['נשלח. תודה.', 'Sent. Thank you.'],
   'opt.feedback.none': ['צריך לכתוב משהו קודם.', 'Write something first.'],
   'opt.feedback.failed': ['השליחה נכשלה ({error}). אפשר לכתוב גם ב־', 'Sending failed ({error}). You can also write on'],
   'opt.about.story': ['התוסף נולד אצל סטודנטים שנמאס להם להוריד כל קובץ בנפרד.', 'Made by students who got tired of downloading every file one by one.'],
@@ -341,6 +347,7 @@ const MH_STRINGS = {
   'ft.resource': ['קובץ', 'File'], 'ft.folder': ['תיקייה', 'Folder'], 'ft.assign': ['מטלה', 'Assignment'], 'ft.url': ['קישור', 'Link'], 'ft.page': ['דף', 'Page'], 'ft.book': ['ספר', 'Book'],
   'ft.quiz': ['בוחן', 'Quiz'], 'ft.lesson': ['שיעור', 'Lesson'], 'ft.forum': ['פורום', 'Forum'], 'ft.chat': ["צ'אט", 'Chat'], 'ft.feedback': ['סקר משוב', 'Feedback'], 'ft.choice': ['הצבעה', 'Choice'],
   'ft.wiki': ['ויקי', 'Wiki'], 'ft.glossary': ['מילון מונחים', 'Glossary'], 'ft.workshop': ['סדנה', 'Workshop'], 'ft.scorm': ['SCORM', 'SCORM'], 'ft.h5pactivity': ['H5P', 'H5P'],
+  'ft.coursepage': ['עמוד הקורס', 'Course page'], 'ft.data': ['מסד נתונים', 'Database'], 'ft.other': ['פעילות אחרת', 'Other activity'],
 
   // First run
   'disc.title': ['לפני שמתחילים', 'Before you start'],
@@ -371,6 +378,12 @@ const MH_STRINGS = {
 };
 
 let MH_LANG = 'he';
+
+// Larger features keep their text next to each other in strings/*.js.
+function addStrings(more) {
+  for (const k of Object.keys(more)) if (MH_STRINGS[k]) console.warn('[MH] text defined twice:', k);
+  Object.assign(MH_STRINGS, more);
+}
 
 // 'auto' follows Moodle's own language, then the browser's, then Hebrew.
 function resolveLanguage(setting, courseLang) {
@@ -413,4 +426,4 @@ function applyLanguage(lang, { document: own = true } = {}) {
   try { localStorage.setItem('mh-lang', MH_LANG); } catch {}
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
 }
-Object.assign(self, { MH_STRINGS, resolveLanguage, translate, t, applyLanguage });
+Object.assign(self, { MH_STRINGS, addStrings, resolveLanguage, translate, t, applyLanguage });

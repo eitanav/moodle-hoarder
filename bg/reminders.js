@@ -3,7 +3,7 @@
 // visits Moodle on its own.
 (function (MH) {
   'use strict';
-  const ALARM = 'mh-deadlines', SENT = 'mhRemindersSent';
+  const ALARM = 'mh-deadlines';
 
   async function sync() {
     const { settings } = await MH.strings();
@@ -16,9 +16,11 @@
     if (a.name !== ALARM) return;
     const { settings, t, lang } = await MH.strings();
     if (!settings.deadlineReminders) return;
-    const s = await chrome.storage.local.get(['deadlinesSnapshot', 'hiddenDeadlines', SENT]);
-    const now = Date.now(), hidden = new Set(s.hiddenDeadlines || []), sent = s[SENT] || {};
-    const due = (s.deadlinesSnapshot?.deadlines || []).filter((d) => d.due > now && d.due - now <= 864e5 && !hidden.has(d.id) && sent[d.id] !== d.due);
+    await MH.site.ready;
+    const [LIST, HIDDEN, SENT] = ['deadlinesSnapshot', 'hiddenDeadlines', 'mhRemindersSent'].map((k) => MH.site.key(k));
+    const s = await chrome.storage.local.get([LIST, HIDDEN, SENT]);
+    const now = Date.now(), hidden = new Set(s[HIDDEN] || []), sent = s[SENT] || {};
+    const due = (s[LIST]?.deadlines || []).filter((d) => d.due > now && d.due - now <= 864e5 && !hidden.has(d.id) && sent[d.id] !== d.due);
     if (!due.length) return;
     for (const d of due) sent[d.id] = d.due;
     for (const [id, at] of Object.entries(sent)) if (at < now) delete sent[id];

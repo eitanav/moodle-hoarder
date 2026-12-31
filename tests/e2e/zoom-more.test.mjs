@@ -75,6 +75,44 @@ test('transcripts: every part of a recording, also the second time', () => withB
   const plays = () => b.state.hits.filter((h) => /recording\/play/.test(h)).length, before = plays();
   await button(p, 'תמלולים').click(); assert.equal(await texts(/\(1\)\.zip$/), 2);
   assert.equal(plays(), before); // both were kept
+  // One part is gone, so both are read again; what the user marked stays.
+  await until(async () => !(await b.store('mhZoomPending_transcripts')).mhZoomPending_transcripts, 'closed again'); await sleep(300);
+  const marked = await b.evalSw(async () => {
+    const [one, two] = (await MH.idb.all('transcripts')).sort((x, y) => x.id.length - y.id.length);
+    await MH.idb.put('transcripts', { ...one, stars: { 10: { start: 1, end: 5, text: 'x' } }, hidden: { y: { start: 2 } } }); await MH.idb.del('transcripts', two.id);
+    await chrome.storage.local.set({ settings: { exportMarkdown: true, examHighlights: false } });
+    return one.id;
+  });
+  await button(p, 'תמלולים').click();
+  const md = Object.entries(readZip((await b.file(/\(2\)\.zip$/)).path)).filter(([k]) => /\.md$/.test(k));
+  assert.equal(md.length, 2); assert.match(md[0][1].toString('utf8'), /^# .+\n\n[^\n]*2026/);
+  assert.ok(plays() > before);
+  const row = await b.evalSw((id) => MH.idb.get('transcripts', id), marked);
+  assert.deepEqual([Object.keys(row.stars), Object.keys(row.hidden), row.temp], [['10'], ['y'], undefined]);
+}));
+
+test('videos: the second part of a recording is not taken for the next one', () => withBrowser(async (b) => {
+  await b.evalSw(() => updateSetting('videoConcurrency', 2));
+  b.state.parts = 3; b.state.zoom[4] = 'slow';
+  const p = await b.popup(await b.open(LIST)); await scanned(p);
+  await pick(p, [4]); await button(p, 'קישורים').click(); await b.job('transcripts', ['done']); // its address is known now, so it comes first
+  await pick(p, [3, 4]); await button(p, 'סרטונים').click();
+  await until(() => b.state.hits.some((h) => /ssrweb.*lesson-103/.test(h)), 'the second part is fetched by itself');
+  await p.evaluate(() => MH.send({ type: 'mh-zoom-cancel', key: 'videos' }));
+  await b.job('videos', ['cancelled']);
+}));
+
+test('"Continue" while the other job reads the list: told to wait, and nothing is lost', () => withBrowser(async (b) => {
+  b.state.listDelay = 500;
+  const p = await b.popup(await b.open(LIST)); await scanned(p);
+  await button(p, 'תמלולים').click();
+  await until(async () => (await b.store('mhJob_transcripts')).mhJob_transcripts?.done >= 1, 'one transcript');
+  await p.evaluate(() => MH.send({ type: 'mh-zoom-pause', key: 'transcripts' })); await b.job('transcripts', ['paused']);
+  await button(p, 'סרטונים').click();
+  await until(async () => (await b.store('mhJob_videos')).mhJob_videos?.resolving, 'videos read the list');
+  assert.deepEqual(await p.evaluate(() => MH.send({ type: 'mh-zoom-resume', key: 'transcripts' })), { ok: false, error: 'resolver-busy' });
+  const s = await b.store(['mhJob_transcripts', 'mhZoomPending_transcripts']);
+  assert.deepEqual([s.mhJob_transcripts.state, !!s.mhZoomPending_transcripts], ['paused', true]);
 }));
 
 test('transcripts: a renamed field, a page that never finishes loading, a link to another day, tabs left open', () => withBrowser(async (b) => {

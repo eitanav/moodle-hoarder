@@ -1,0 +1,14 @@
+PHYS 201 Problem Set 6 - Rotational Motion
+Out: Nov 12. Due: Thursday, November 19 at the start of class.
+
+Work alone; you may discuss ideas with classmates but write up your own solutions. Staple your pages and put your name on every page. Show all steps: a bare numerical answer gets no credit.
+
+1. A solid cylinder of mass 2 kg and radius 0.1 m rolls down a 30° incline without slipping.
+(a) Draw a free-body diagram.
+(b) Find its acceleration.
+(c) What is the minimum coefficient of static friction?
+2. A 0.5 kg ball on a 1.2 m string moves in a vertical circle. Find the tension at the top if its speed there is 5 m/s.
+3. Prove the parallel axis theorem.
+Bonus (5 pts): Estimate the angular momentum of the Earth about its axis.
+
+No late homework is accepted, but your lowest score is dropped.

@@ -16,20 +16,25 @@
     return el;
   }
 
+  // Icons on a grid of 16, drawn for 1.5 px strokes. Edges sit on half pixels.
   const PATHS = {
-    resource: 'M6 3h8l4 4v14H6zM14 3v4h4', folder: 'M3 6h6l2 2h10v11H3z', assign: 'M8 4H5v17h14V4h-3M8 3h8v4H8zM8.500 14l2.500 2.500 4.500-5',
-    url: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700L12 17', page: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
-    book: 'M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14', quiz: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .9-1 1.700M12 16.500v.2',
-    forum: 'M4 5h16v11H11l-4 4v-4H4z', video: 'M3 6h12v12H3zM15 10.500 21 7v10l-6-3.500', text: 'M4 6h16M4 10h16M4 14h10M4 18h7', star: 'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z',
-    gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1.500-2-3.500-2.400 1a7 7 0 0 0-1.800-1L14.500 4.500h-5L9.200 7a7 7 0 0 0-1.800 1L5 7l-2 3.500L5 12l-2 1.500L5 17l2.400-1a7 7 0 0 0 1.800 1l.3 2.500h5l.3-2.500a7 7 0 0 0 1.800-1l2.400 1 2-3.500z',
-    x: 'M6 6l12 12M18 6 6 18', check: 'M5 12.500l4.500 4.500L19 7.500', chevron: 'M7 10l5 5 5-5', refresh: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', down: 'M12 4v11M7 11l5 5 5-5M5 20h14', calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
-    fold: 'M7 4l5 5 5-5M7 20l5-5 5 5', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', warn: 'M12 4 2.500 20h19zM12 10v4.500M12 17v.2', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', upload: 'M12 16V5M7 9l5-5 5 5M5 20h14', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+    resource: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3', folder: 'M2.5 12.5v-9h4l1.5 1.7h5.5v7.3z', assign: 'M5.5 3.5h-2v10h9v-10h-2M5.5 2.5h5v2.3h-5zM6 9.3l1.5 1.5 2.7-3',
+    url: 'M6.7 9.3a2.6 2.6 0 0 0 3.7 0l2.3-2.3A2.6 2.6 0 0 0 9 3.3l-.9.9M9.3 6.7a2.6 2.6 0 0 0-3.7 0L3.3 9A2.6 2.6 0 0 0 7 12.7l.9-.9', page: 'M3.5 2.5h9v11h-9zM6 5.5h4M6 8h4M6 10.5h2.5',
+    book: 'M8 4.2C6.7 3.2 4.8 3 2.5 3v9c2.3 0 4.2.2 5.5 1.2 1.3-1 3.2-1.2 5.5-1.2V3c-2.3 0-4.2.2-5.5 1.2zM8 4.2v9', quiz: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM6.4 6.6a1.7 1.7 0 1 1 2.4 1.5c-.5.2-.8.5-.8 1M8 11v.1',
+    forum: 'M2.5 3.5h11V11h-6l-3 2.5V11h-2z', video: 'M2.5 4.5H10v7H2.5zM10 7.3l3.5-2v5.4l-3.5-2', text: 'M2.5 4h11M2.5 8h7M2.5 12h9', star: 'M8 2.3l1.75 3.6 3.95.55-2.85 2.78.68 3.92L8 11.3l-3.53 1.85.68-3.92L2.3 6.45l3.95-.55z',
+    gear: 'M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12.7 8 14 7l-1.3-2.3-1.6.7a4.7 4.7 0 0 0-1.2-.7L9.7 3H6.3l-.2 1.7a4.7 4.7 0 0 0-1.2.7l-1.6-.7L2 7l1.3 1L2 9l1.3 2.3 1.6-.7a4.7 4.7 0 0 0 1.2.7l.2 1.7h3.4l.2-1.7a4.7 4.7 0 0 0 1.2-.7l1.6.7L14 9z',
+    ask: 'M2.5 3h11v8h-6l-3 2.5V11h-2zM6.6 5.9A1.45 1.45 0 1 1 8.5 7.2c-.35.12-.5.3-.5.6M8 9.4v.1', cards: 'M5.5 2.5h8v8h-8zM2.5 5.5v8h8', plan: 'M2.5 3.5h11v10h-11zM2.5 6.5h11M5.3 2v3M10.7 2v3M5.3 9h2.2M5.3 11.2h4.2', spark: 'M8 2l1.3 3.7L13 7 9.3 8.3 8 12 6.7 8.3 3 7l3.7-1.3zM12.8 11v3M11.3 12.5h3',
+    user: 'M8 2.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4zM2.8 13.5c.6-2.6 2.6-3.9 5.2-3.9s4.6 1.3 5.2 3.9', bell: 'M4 11V7.2a4 4 0 0 1 8 0V11l1.2 1.5H2.8zM6.8 14.2h2.4', play: 'M5 3l8 5-8 5z', pause: 'M5.5 3.5v9M10.5 3.5v9', copy: 'M6 6h7.5v7.5H6zM3.5 10h-1V2.5H10v1', edit: 'M3 13l.7-3.2L10.5 3 13 5.5l-6.8 6.8zM9 4.5 11.5 7', plus: 'M8 3v10M3 8h10',
+    x: 'M4 4l8 8M12 4l-8 8', check: 'M3.5 8.5l3 3 6-6.7', chevron: 'M4 6.2l4 4 4-4', next: 'M6 3.5 10.5 8 6 12.5', refresh: 'M13 8.5a5 5 0 1 1-1.3-3.8L13 6M13 2.8V6H9.8', down: 'M8 2.5v8M5 7.8l3 3 3-3M3 13.5h10', upload: 'M8 10.5v-8M5 5.3l3-3 3 3M3 13.5h10', calendar: 'M2.5 3.5h11v10h-11zM2.5 6.5h11M5.3 2v3M10.7 2v3', clock: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5v3.3l2.2 1.3',
+    fold: 'M4.5 2.5 8 6l3.5-3.5M4.5 13.5 8 10l3.5 3.5', pin: 'M6 2.5h4l-.7 4.2 2 2.3H4.7l2-2.3zM8 9v4.5', undo: 'M5.8 3 2.8 6l3 3M2.8 6h6.4a3.7 3.7 0 0 1 0 7.4H6.5', trash: 'M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.6 9h5.8l.6-9', warn: 'M8 2.8l6 10.7H2zM8 6.8v3M8 11.6v.1', info: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 7.5V11M8 5.1v.1', search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.3 10.3l3.2 3.2', open: 'M9 2.5h4.5V7M13.5 2.5 8 8M11.5 9.5v4h-9v-9h4',
+    lock: 'M3.5 7h9v6.5h-9zM5.5 7V5.2a2.5 2.5 0 0 1 5 0V7', more: 'M8 3.5v.1M8 8v.1M8 12.5v.1',
   };
-  const ALIAS = { lesson: 'book', scorm: 'page', h5pactivity: 'quiz', workshop: 'assign', chat: 'forum', feedback: 'forum', choice: 'quiz', wiki: 'page', glossary: 'text' };
+  const FLIPS = ['next', 'text', 'open', 'undo']; // point along the line of text, so they turn around in Hebrew
+  const ALIAS = { lesson: 'book', scorm: 'page', h5pactivity: 'quiz', workshop: 'assign', chat: 'forum', feedback: 'forum', choice: 'quiz', wiki: 'page', glossary: 'text', coursepage: 'page', data: 'text', other: 'open' };
   function icon(name) {
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'ic'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('class', `ic${FLIPS.includes(ALIAS[name] || name) ? ' flip' : ''}`); svg.setAttribute('aria-hidden', 'true');
     const p = document.createElementNS(NS, 'path');
     p.setAttribute('d', PATHS[name] || PATHS[ALIAS[name]] || PATHS.resource);
     svg.append(p);
@@ -42,21 +47,24 @@
   const locale = () => (document.documentElement.lang === 'en' ? 'en-GB' : 'he-IL');
   const dateTime = (ts, opts) => new Date(ts).toLocaleString(locale(), opts || { dateStyle: 'short', timeStyle: 'short' });
 
-  // Settings, theme and language, before anything is drawn.
-  async function boot(courseLang) {
-    const settings = await getSettings();
+  // Settings, theme and language, before anything is drawn. `moodle` is the
+  // address of the Moodle in front of the user, if there is one.
+  async function boot(courseLang, moodle, settings) {
+    settings ||= await getSettings();
     MH.courseLang = courseLang || (await chrome.storage.local.get('mhLastLang')).mhLastLang || '';
-    applyTheme(settings.theme, settings.accentColor);
+    applyTheme(settings.theme);
+    await MH.campus?.apply(settings, moodle);
     applyLanguage(resolveLanguage(settings.uiLanguage, MH.courseLang));
     return settings;
   }
-  // One tab for the exam page: go to it if it is open.
-  async function openHighlights() {
-    const url = chrome.runtime.getURL('highlights.html');
-    const [open] = await chrome.runtime.getContexts({ contextTypes: ['TAB'], documentUrls: [url] }).catch(() => []);
-    if (!open) return chrome.tabs.create({ url });
-    await chrome.tabs.update(open.tabId, { active: true });
+  // One tab for the study page: go to it if it is open. `where` is a hash such
+  // as "exam" or "ask?course=...".
+  async function openStudy(where = '') {
+    const url = chrome.runtime.getURL('study.html'), full = where ? `${url}#${where}` : url;
+    const open = (await chrome.runtime.getContexts({ contextTypes: ['TAB'] }).catch(() => [])).find((c) => c.documentUrl?.split('#')[0] === url);
+    if (!open) return chrome.tabs.create({ url: full });
+    await chrome.tabs.update(open.tabId, { active: true, ...(where ? { url: full } : {}) });
     return chrome.windows.update(open.windowId, { focused: true });
   }
-  Object.assign(MH, { h, icon, send, dateTime, boot, openHighlights });
+  Object.assign(MH, { h, icon, send, dateTime, boot, openStudy });
 })(self.MH = self.MH || {});

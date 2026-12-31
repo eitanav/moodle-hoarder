@@ -11,6 +11,11 @@ test('sanitizeFilename keeps the extension and Windows-safe names', () => {
   assert.equal(MH.sanitizeFilename('\u200fהרצאה 1\u200e. '), 'הרצאה 1');
   assert.equal(MH.sanitizeFilename('../../etc/passwd').includes('/'), false);
 });
+test('a cell of a table is never a formula, and a number stays a number', () => {
+  for (const s of ['=1+1', '+cmd', '@SUM(A1)', '\t=1', '\r=1+1', "-2+3+cmd|' /C calc'!A0", '- a', '-5-3']) assert.match(MH.csvCell(s), /^"?'/, s);
+  for (const s of ['-5', '-3.50', '+7', '-1,200', '-12.5 %', '-', '', 'מטלה - 1']) assert.equal(MH.csvCell(s).replace(/^"(.*)"$/, '$1'), s);
+  assert.equal(MH.csvCell('a "b", c'), '"a ""b"", c"');
+});
 test('uniquePath is case-insensitive and keeps dots in folder names', () => {
   const used = new Set();
   assert.equal(MH.uniquePath(used, 'v1.2/A.pdf'), 'v1.2/A.pdf');

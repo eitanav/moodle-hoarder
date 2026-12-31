@@ -1,0 +1,278 @@
+# definite exam
+מישהו יודע מה ההבדל?
+> אז את זה אני שואלת במבחן, את ההבדל בין השניים.
+
+# definite exam
+> גם השנה זה יהיה במבחן
+כמו בכל שנה
+
+# definite exam
+> This will be on the exam.
+So please go over it at home.
+
+# definite exam
+the lab part is short
+> and everything in the lab is on the exam as well
+
+# definite exam
+> זה בבחינה וזהו
+אין לי יותר מה להגיד על זה
+
+# definite exam
+> כן, זה יופיע בבחינה, ולא, לא יהיה דף נוסחאות.
+
+# definite exam
+> do we need to know this for the exam?
+absolutely, this is the core of the course
+
+# definite exam
+> ההגדרה הזאת היא שאלה במבחן, חד משמעית
+
+# definite exam
+> כמו שאמרתי בתחילת הסמסטר, החלק הזה נמצא במבחן
+
+# definite exam
+> Will this be on the test? Yes, it will.
+Moving on.
+
+# definite exam
+> I will ask about this on the midterm, no doubt about it.
+
+# definite exam
+> ההוכחה הזאת תופיע במבחן, אני אומרת את זה כבר עכשיו.
+נמשיך הלאה.
+
+# definite exam
+@Dana Levi: so the third method is the direct one, and we compute the matrix by the definition we saw
+@Ron Cohen: > is this going to be on the exam?
+@Dana Levi: yes it is, so please practice
+@Dana Levi: let's move to the next example on the slide and compute it together
+
+# definite exam
+> המבחן יכלול את כל ההרצאות, וגם השיעור של היום במבחן
+
+# definite exam
+> החומר למבחן הוא פרקים אחד עד שבע
+כולל התרגולים
+
+# definite exam
+> אני אשאל אתכם על זה במבחן ואני רוצה תשובה מלאה
+
+# definite exam
+> אל תשכחו שזה במבחן
+אנחנו נחזור על זה בשיעור הבא
+
+# definite exam
+> זה במבחן
+שאלו אותי בהפסקה
+> התשובה חיובית, זה במבחן
+
+# definite exam
+> כל מה שאמרתי היום נכלל בחומר למבחן
+כולל הדוגמאות
+
+# definite exam
+> you will be asked about this on the final, I promise
+
+# definite exam
+לדעתי זה הנושא הכי יפה בקורס
+> והוא יהיה במבחן
+
+# definite key
+> זו טעות נפוצה, כולם נופלים בזה
+
+# definite key
+> חשוב מאוד לזכור את הסדר של השלבים
+
+# negative skip
+> you won't see this on the exam
+
+# negative skip
+> השאלה הזאת לא תופיע במבחן
+
+# negative skip
+> Is this on the exam?
+No, it's just background.
+
+# negative skip
+> this will not be on the exam
+it's just for fun
+
+# negative skip
+> אנחנו צריכים לזכור את התאריכים למבחן?
+לא, לא, תאריכים לא צריך
+
+# negative skip
+@Dana Levi: so every continuous function on a closed interval has a maximum and a minimum there
+@Noa Bar: > is the proof on the exam?
+@Dana Levi: no, just the statement of the theorem and how to use it
+@Dana Levi: by the theorem from last week there is a subsequence that converges
+
+# negative skip
+> זה למבחן?
+לא.
+זה רק בשביל הכיף
+
+# negative skip
+> don't study this for the exam, it's optional
+
+# negative skip
+> נושא הזיכרון החזותי ירד מהמבחן
+
+# negative skip
+> You don't need to know this for the exam.
+
+# negative skip
+> הסיפור ההיסטורי הוא לא חלק מהחומר למבחן
+
+# negative skip
+> זה לא יהיה במבחן
+זה רק להעשרה
+
+# negative skip
+> זה לא למבחן, נכון?
+נכון, זה רק רקע
+
+# question exam
+> will this be on the test
+hold on a second
+now look at the left side of the equation
+
+# question exam
+@דנה לוי: המשפט הזה אומר שכל פונקציה רציפה בקטע סגור מקבלת מקסימום ומינימום בקטע
+@רון כהן: > זה יהיה במבחן?
+@דנה לוי: רגע רון, אני מסיימת את ההוכחה ואז נעבור לשאלות שלכם
+@דנה לוי: אז ניקח סדרה שמתכנסת לסופרמום של הפונקציה
+
+# question exam
+@Dana Levi: so every continuous function on a closed interval has a maximum and a minimum there
+@Noa Bar: > this is on the exam, my sister had it
+@Dana Levi: let us take a sequence that converges to the supremum and see what happens in the limit
+@Dana Levi: by the theorem from last week there is a subsequence that converges
+
+# question exam
+> do we have to memorize this for the exam?
+Now, the next topic is entropy.
+
+# question exam
+> זה למבחן?
+שנייה, אני רק מסיימת את המשוואה
+אז הנגזרת היא שני איקס
+
+# question exam
+> מה יהיה במבחן?
+זה תמיד מה שמעניין אתכם
+טוב, נתחיל
+
+# question exam
+> somebody asked whether this is on the exam
+I'll talk about the exam at the end of the lecture
+
+# question exam
+> מישהו שואל בצ'אט אם זה למבחן
+בסוף השיעור נדבר על המבחן
+
+# question exam
+> סליחה, רציתי לשאול אם זה נכלל במבחן
+רגע, תנו לי לסיים את ההוכחה
+
+# question exam
+> כמה שאלות יהיו במבחן?
+נדבר על זה בשיעור חזרה
+
+# question key
+> צריך לזכור את כל השמות?
+רגע, אני בודקת משהו במחשב
+
+# reserved exam
+> זה עשוי להופיע במבחן כשאלת בונוס
+
+# reserved exam
+> קרוב לוודאי שזה ייכנס למבחן
+
+# reserved exam
+> סביר להניח שזה יהיה במבחן
+
+# reserved exam
+> it will probably be on the exam
+
+# reserved exam
+> יכול להיות שאשאל על זה במבחן
+תהיו מוכנים
+
+# reserved exam
+> זה יהיה במבחן.
+טוב, עוד לא סגרתי את זה סופית.
+
+# reserved exam
+> in previous years this was on the exam
+this year I don't know yet
+
+# reserved exam
+> ייתכן מאוד שזה יופיע בבחינה
+
+# reserved exam
+> אל תגידו שלא אמרתי, יש מצב שזה במבחן
+
+# reserved exam
+> there's a good chance this is on the exam
+
+# reserved exam
+> זה יהיה במבחן?
+תלוי כמה נספיק
+
+# reserved exam
+> Is this on the exam?
+Maybe. We'll see how far we get.
+
+# reserved exam
+> על זה אני אוהבת לשאול
+תחשבו למה
+
+# reserved exam
+> בשנה שעברה זה היה במבחן, הייתה שאלה במבחן בדיוק כזאת
+
+# reserved exam
+> I like to ask about this on the exam
+
+# reserved exam
+> This will be on the exam, but don't hold me to it.
+
+# reserved exam
+@דנה לוי: עכשיו נסתכל על הגרף הזה ונראה איך הוא משתנה כשמגדילים את הטמפרטורה בהדרגה
+@רון כהן: > זה יהיה במבחן?
+@דנה לוי: יכול להיות, אני עוד לא החלטתי מה נכנס ומה לא נכנס
+@דנה לוי: מה שחשוב כרגע זה שתבינו את הצורה של העקומה
+
+# reserved exam
+> I'm not promising anything, but this could be on the test
+
+# reserved exam
+> בדרך כלל זה מופיע במבחן
+נראה מה יהיה השנה
+
+# reserved exam
+> אולי זה יהיה במבחן
+לא יודעת עדיין
+
+# reserved exam
+> I usually put a question about this on the exam
+
+# reserved exam
+> האם זה יהיה במבחן? יכול להיות.
+הלאה
+
+# reserved skip
+> זה לא יהיה במבחן
+אבל אני לא מבטיח, תבדקו בסילבוס
+
+# reserved skip
+> זה יהיה במבחן?
+לא נראה לי
+
+# reserved skip
+> is this on the final?
+probably not
+
+# reserved skip
+> אני לא חושבת שזה יהיה במבחן

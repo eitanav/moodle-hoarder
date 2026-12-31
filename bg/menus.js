@@ -3,25 +3,26 @@
   'use strict';
   const { notify, strings } = MH;
   const QUEUE = 'rightClickQueue';
-  const PAGES = ['*://*.ariel.ac.il/*'];
-  const LINKS = ['*://*.ariel.ac.il/*'];
+  // Ariel's sites, and the Moodle that was added in the settings.
+  const places = async () => { await MH.site.ready; return ['*://*.ariel.ac.il/*', ...(MH.site.host.endsWith('.ariel.ac.il') ? [] : [`${MH.site.url}/*`])]; };
 
   let building = Promise.resolve();
   function rebuild() {
     building = building.then(async () => {
-      const { settings, t } = await strings();
+      const { settings, t } = await strings(), here = await places();
       await chrome.contextMenus.removeAll();
-      const add = (id, key) => chrome.contextMenus.create({ id, title: t(key), contexts: ['link'], documentUrlPatterns: PAGES, targetUrlPatterns: LINKS }, () => void chrome.runtime.lastError);
+      const add = (id, key) => chrome.contextMenus.create({ id, title: t(key), contexts: ['link'], documentUrlPatterns: here, targetUrlPatterns: here }, () => void chrome.runtime.lastError);
       if (settings.rightClickBehavior !== 'queue') add('mh-now', 'menu.now');
       if (settings.rightClickBehavior !== 'immediate') add('mh-queue', 'menu.queue');
     }).catch((e) => console.warn('[MH] menus', e));
     return building;
   }
 
+  // The queue is the user's own unfinished business, so it comes before news.
   async function badge() {
-    const n = (await chrome.storage.local.get(QUEUE))[QUEUE]?.length || 0;
-    await chrome.action.setBadgeBackgroundColor({ color: '#c2264b' });
-    await chrome.action.setBadgeText({ text: n ? String(n) : '' });
+    const queue = (await chrome.storage.local.get(QUEUE))[QUEUE]?.length || 0, n = queue || await MH.newsCount();
+    await chrome.action.setBadgeBackgroundColor({ color: queue ? '#c2264b' : '#1a6fb5' });
+    await chrome.action.setBadgeText({ text: n > 99 ? '99+' : n ? String(n) : '' });
   }
 
   let queueChain = Promise.resolve();

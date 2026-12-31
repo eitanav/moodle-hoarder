@@ -47,7 +47,7 @@ test('transcripts: the picked recordings, whichever way Zoom serves them', () =>
   // They are now on the exam page.
   const h = await b.context.newPage();
   const errors = []; h.on('pageerror', (e) => errors.push(e.message));
-  await h.goto(`chrome-extension://${b.id}/highlights.html`);
+  await h.goto(`chrome-extension://${b.id}/study.html`);
   await h.locator('.hit').first().waitFor();
   assert.equal(await h.locator('.rec').count(), 4);
   assert.match(await h.locator('.hit a.time').first().getAttribute('href'), /zoom\.us\/rec\/share\/.*startTime=\d{13}/);

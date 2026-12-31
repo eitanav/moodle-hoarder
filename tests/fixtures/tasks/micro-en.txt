@@ -1,0 +1,23 @@
+ECON 101 - Principles of Microeconomics
+Problem Set 2: Elasticity
+
+Due: Sunday, January 10, 2027 at 11:59 pm on Moodle
+
+Answer all of the following questions. Show your work.
+
+Question 1 (30 points)
+A coffee shop raises the price of a cappuccino from 12 to 15 shekels and sales fall from 200 to 170 cups a day.
+a) Calculate the price elasticity of demand using the midpoint method.
+b) Is demand elastic or inelastic? What happens to total revenue?
+c) Name two factors that could make demand more elastic in the long run.
+
+Question 2 (30 points)
+Explain the difference between substitutes and complements using cross-price elasticity. Give one example of each from your own daily life.
+
+Question 3 (40 points)
+The government is considering a tax on cigarettes. Using what we learned about elasticity, discuss who will bear most of the tax burden and whether the tax will raise much revenue. Your answer should be no more than 300 words and include one graph.
+
+Instructions
+You may work in groups of up to 3 students, but each student must submit their own typed solutions as a single PDF.
+Late submissions lose 10% per day and will not be accepted after three days.
+This problem set is worth 5% of the final grade.

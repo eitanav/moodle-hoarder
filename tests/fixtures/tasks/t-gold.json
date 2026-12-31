@@ -1,0 +1,9 @@
+{
+ "t-law-memo": { "facts": { "deliver": ["תזכיר"], "length": ["חצי עמוד", "שלושה עמודים"], "layout": ["רווח כפול"], "where": ["print", "moodle"], "team": ["אישית"], "due": ["02/02/2027"], "weight": ["15%"] }, "not": ["late", "cite", "ai"], "due": "2027-02-02 10:00", "ids": ["א","ב","ג","ד"] },
+ "t-table": { "facts": { "length": ["15 עמודים"], "layout": ["Calibri 11"], "file": ["Word", "PowerPoint"], "where": ["mail"], "team": ["עד 5 סטודנטים"], "due": ["28 בפברואר"] }, "not": ["late", "cite", "weight"], "due": "2027-02-28 23:59", "count": 4 },
+ "t-bio-en": { "facts": { "deliver": ["report"], "length": ["1200-1500 words"], "layout": ["Times New Roman 12", "double-spaced"], "file": ["Word", "PDF"], "where": ["moodle"], "team": ["Individual"], "due": ["next lab"], "late": ["letter grade"], "weight": ["12%"], "cite": ["APA", "three peer-reviewed sources"] }, "not": ["ai"], "ids": ["1","2","3","4","5"] },
+ "t-sql": { "facts": { "file": [".sql"], "fileName": ["hw4_"], "team": ["בזוגות"], "due": ["22.12"], "late": ["הארכות"] }, "not": ["length", "cite", "weight"], "due": "2026-12-22 20:00", "ids": ["1","2","3","4","5"] },
+ "t-seminar": { "facts": { "deliver": ["הצע"], "length": ["2-3 עמודים"], "layout": ["1.5"], "due": ["1 במרץ 2027"], "late": ["5 נקודות"], "cite": ["6 מאמרים", "APA"] }, "not": ["weight", "team", "ai"], "due": "2027-03-01 23:59", "ids": ["1","2","3","4","5"] },
+ "t-short-en": { "facts": { "length": ["100 words"], "due": ["Thursday"] }, "not": ["team", "weight", "cite", "late"], "count": 1 },
+ "t-arch": { "facts": { "deliver": ["פוסטר", "מודל פיזי"], "length": ["200 מילה", "7 דקות"], "due": ["14.1"], "late": ["10%"] }, "not": ["weight", "cite", "file"], "due": "2027-01-14 23:59", "count": 2 }
+}

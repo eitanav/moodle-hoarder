@@ -4,10 +4,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 const root = new URL('../../', import.meta.url);
 globalThis.self = globalThis;
-vm.runInThisContext(readFileSync(new URL('i18n.js', root), 'utf8'));
+for (const f of ['i18n.js', ...readdirSync(new URL('strings/', root)).map((x) => `strings/${x}`)]) vm.runInThisContext(readFileSync(new URL(f, root), 'utf8'));
 const S = globalThis.MH_STRINGS;
 
-const files = ['popup.js', 'options.js', 'highlights.js', 'highlights.html', 'content_dashboard.js', ...['bg', 'ui', 'dev', 'lib'].flatMap((d) => readdirSync(new URL(d + '/', root)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`))];
+const files = ['popup.js', 'options.js', 'study.js', 'study.html', 'offscreen.js', 'offscreen-ai.js', 'content_dashboard.js', 'personal.js', 'personal.html', ...['ai', 'bg', 'ui', 'dev', 'lib', 'study', 'options', 'personal'].flatMap((d) => readdirSync(new URL(d + '/', root)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`))];
 const code = files.map((f) => readFileSync(new URL(f, root), 'utf8')).join('\n');
 
 test('every string has both languages with the same placeholders', () => {
@@ -30,7 +30,7 @@ test('every key used in the code exists', () => {
 });
 test('error codes raised by the Zoom code have a text', () => {
   const codes = [...code.matchAll(/new MHError\('([\w-]+)'/g), ...code.matchAll(/rec\.error = '([\w-]+)'/g)].map((m) => m[1]);
-  for (const c of new Set(codes)) if (!['cancelled', 'auth', 'no-file', 'empty', 'resolver-busy'].includes(c)) assert.ok(S[`zerr.${c}`], `missing: zerr.${c}`);
+  for (const c of new Set(codes)) if (!['cancelled', 'auth', 'no-file', 'empty', 'resolver-busy', 'unsupported', 'encrypted', 'broken'].includes(c)) assert.ok(S[`zerr.${c}`] || S[`err.${c}`], `missing: zerr.${c}`);
 });
 test('option rows and choices have a text', () => {
   for (const [, key, seg] of code.matchAll(/key: '(\w+)'(?:, seg: \[([^\]]+)\])?/g)) {
@@ -39,7 +39,7 @@ test('option rows and choices have a text', () => {
   }
 });
 test('no emoji and no unused strings', () => {
-  const dynamic = /^(zerr|merr|set|ft|opt|hl\.cat|job|notif|err|deadlines|tag|disc)\./;
+  const dynamic = /^(site\.name|me\.(?:tab|kind|col|status|skip|state|rule|feast)|look|ex\.(?:sure|view|topics)|sum\.empty|pack\.type|zerr|merr|set|ft|opt|hl\.cat|job|notif|err|deadlines|tag|disc|tab|cd\.nav|cd\.f|qz\.when)\./;
   for (const [full, v] of Object.entries(S)) {
     const k = full.replace('|1', '');
     assert.ok(!/\p{Extended_Pictographic}/u.test(v.join('')), k);

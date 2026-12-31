@@ -8,4 +8,4 @@ export function loadMH(...files) {
   for (const f of files) vm.runInThisContext(readFileSync(new URL(f, root), 'utf8'), { filename: f });
   return globalThis.MH;
 }
-export const ALL = ['lib/util.js', 'lib/net.js', 'lib/dates.js', 'lib/transcript.js', 'lib/highlights.js', 'lib/zip.js'];
+export const ALL = ['lib/util.js', 'lib/net.js', 'lib/disk.js', 'lib/dates.js', 'lib/transcript.js', 'lib/highlights.js', 'lib/zip.js'];

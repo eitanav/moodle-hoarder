@@ -1,0 +1,13 @@
+BIO 210 Lab 6: Enzyme Kinetics
+Individual lab report
+
+Your report should contain the following sections:
+1. Introduction. What is catalase and what reaction does it catalyse? State your hypothesis.
+2. Methods. Summarise the procedure in your own words. Do not copy the lab manual.
+3. Results. Include a table of raw data and a Lineweaver-Burk plot. Calculate Km and Vmax.
+4. Discussion. Compare your values with published values and explain any difference.
+5. References. At least three peer-reviewed sources, APA style.
+
+Length: 1200-1500 words, excluding tables and references. Times New Roman 12, double-spaced.
+Submit through Moodle as a Word document or PDF before your next lab session.
+The report counts for 12% of your course grade. Work submitted late will be marked down by one letter grade.

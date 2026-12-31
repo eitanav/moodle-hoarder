@@ -2,12 +2,13 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "short_name": "Moodle Hoarder",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwXTUyjeh6a5Q0sIqh+kNxnbqMsA4MqK7MGaC6DU0UXP0DNzqGu2XUvJYOKzWEkVschW8f/jxUideZqmNyPQPjR5z1HliJlhLXwuji9uNB8tfG6gT1kdz8uzEEwfeOBIbRjpH1xrZIavQwTJJkZ43r4tXnbZJkFq/UiOe2dPk4cBY4zDnDzaYXug7rTVA+uRwz1HT6gY8GbqAjqBw7PWG6CJJY4y+1ATTfVc3fkezvx7508T/8PQac0of+nZ7NM+quXYZ10e1m8nz4YnGTbBIhF6uQgPct0z3gNIrCdA4bijUA6mPq5I/Wl+yGS55PyzrfTOmJTIH8Dg/8jbHt2j8eQIDAQAB",
   "description": "__MSG_description__",
   "default_locale": "he",
   "minimum_chrome_version": "120",
   "permissions": [
+    "activeTab",
     "storage",
     "unlimitedStorage",
     "downloads",
@@ -25,6 +26,11 @@
     "https://*.zoom.us/*",
     "https://raw.githubusercontent.com/*"
   ],
+  "optional_host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://*.ac.il/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -36,7 +42,10 @@
       "js": [
         "settings.js",
         "i18n.js",
+        "strings/site.js",
         "lib/util.js",
+        "lib/site.js",
+        "lib/campus.js",
         "lib/dates.js",
         "lib/deadlines.js",
         "content_dashboard.js"

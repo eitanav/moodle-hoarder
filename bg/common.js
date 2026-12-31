@@ -13,8 +13,8 @@
 
   // ----- Job status -----
   // One record per job kind, in storage, so any page can show it and it
-  // survives a worker restart: course | transcripts | videos.
-  const JOB_KEYS = ['course', 'transcripts', 'videos'];
+  // survives a worker restart: course | transcripts | videos | ai | local.
+  const JOB_KEYS = ['course', 'transcripts', 'videos', 'ai', 'local'];
   const jobs = {};
   const storageKey = (key) => `mhJob_${key}`;
   const loaded = chrome.storage.local.get(JOB_KEYS.map(storageKey)).then((s) => {
@@ -91,7 +91,7 @@
     await MH.dropTempTranscripts?.();
     try {
       const dir = await navigator.storage.getDirectory();
-      if (!(await chrome.offscreen.hasDocument())) for await (const name of dir.keys()) if (name.startsWith('video_')) await dir.removeEntry(name).catch(() => {});
+      if (!(await chrome.offscreen.hasDocument())) for await (const name of dir.keys()) if (/^(?:video|part)_/.test(name)) await dir.removeEntry(name).catch(() => {});
     } catch {}
   }
   async function scheduleCleanUp() {
@@ -164,8 +164,9 @@
   // Handlers return a value or a promise; long work must not be awaited here,
   // because Chrome stops a worker whose single event runs over five minutes.
   const handlers = {};
+  const FROM_PAGES = ['mh-page', 'mh-news-check']; // all that inject/moodle-page.js and content_dashboard.js have to say
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (!msg || msg.to === 'offscreen' || sender.id !== chrome.runtime.id) return;
+    if (!msg || msg.to === 'offscreen' || sender.id !== chrome.runtime.id || !(MH.site.fromUs(sender) || FROM_PAGES.includes(msg.type))) return;
     const fn = handlers[msg.type];
     if (!fn) return;
     Promise.resolve().then(() => fn(msg, sender)).then(

@@ -60,8 +60,8 @@ test('highlights: found across cue boundary, negation is separate', () => {
   const exam = hs.filter((h) => h.category === 'exam');
   const skip = hs.filter((h) => h.category === 'skip');
   assert.ok(exam.some((h) => h.start === 31.1), JSON.stringify(hs, null, 1));
-  assert.ok(skip.some((h) => h.start === 4206));
-  assert.ok(hs.some((h) => h.category === 'key'));
+  assert.ok(skip.some((h) => h.start === 4200 && h.certainty === 'negative'), 'the question and its answer');
+  assert.ok(exam[0].phrases.includes('שימו לב') && !hs.some((h) => h.category === 'key'), 'said in one breath is one hint');
 });
 test('highlights: ordinary speech gives none', () => {
   const say = (...lines) => MH.findHighlights(lines.map((text, i) => ({ start: i * 100, end: i * 100 + 3, speaker: '', text })));
@@ -102,4 +102,11 @@ test('an error page with a comment is not a transcript', () => {
   assert.equal(MH.isVtt('<!doctype html><!-- build 5 --><p>expired'), false);
   assert.equal(MH.isVtt('\ufeffWEBVTT\n\n'), true);
   assert.equal(MH.isVtt('1\n00:00:01,000 --> 00:00:02,000\nx'), true);
+});
+
+test('a transcript as Markdown: speech stays text', () => {
+  const md = MH.toMarkdownText([{ start: 65, end: 68, speaker: 'מרצה', text: '# 3*4*5 [קישור](javascript:x) <b>' }, { start: 200, end: 203, text: '1. ועוד_משהו' }], { title: 'שיעור #1', about: '1.3.2026 · 90 דק׳', url: 'https://x.zoom.us/rec/play/a' });
+  assert.match(md, /^# שיעור \\#1\n\n1\.3\.2026 · 90 דק׳\n\n<https:\/\/x\.zoom\.us\/rec\/play\/a>\n\n\*\*[\d:]+\*\* מרצה: \\# 3\\\*4\\\*5 \\\[קישור\\\]\(javascript:x\) \\<b\\>/);
+  assert.match(md, /\*\* 1\\\. ועוד\\_משהו/);
+  assert.ok(!MH.toMarkdownText([], { title: 'x', url: 'javascript:alert(1)' }).includes('javascript'));
 });

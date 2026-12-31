@@ -10,6 +10,8 @@
 
   // ===== Courses =====
   let running = null; // { id, ctl }
+  MH.downloading = () => !!running;
+  let last = null; // how the previous job ended, until the worker knows it
 
   function reporter(id) {
     let last = 0, pending = null, timer = null;
@@ -20,7 +22,8 @@
 
   async function runJob(job) {
     const ctl = new AbortController();
-    running = { id: job.id, ctl };
+    running = { id: job.id, ctl }; last = null;
+    applyLanguage(job.lang, { document: false }); // the texts inside the ZIP
     const { report, flush } = reporter(job.id);
     // While one large file downloads there is no progress to report, and this
     // keeps the worker (and with it the popup's status) alive.
@@ -31,12 +34,13 @@
       if (job.entries) await runQueue(job, ctl.signal, report, total);
       else {
         for (let i = 0; i < job.courses.length; i++) {
+          running.more = i + 1 < job.courses.length;
           report({ courseIndex: i + 1, courseCount: job.courses.length, title: job.courses[i].courseName || '', phase: 'scan', done: 0, total: 0, current: '' });
           try { await runCourse(job, job.courses[i], ctl.signal, report, total); } catch (e) {
             // One broken course must not stop the others; a login page or a
             // cancel stops everything.
             if (e.code === 'cancelled' || e.code === 'auth' || job.courses.length === 1) throw e;
-            total.failed++;
+            total.failed++; total.empty++;
             total.failures.push({ name: job.courses[i].courseName, message: e.message });
           }
         }
@@ -44,14 +48,18 @@
       }
       end = { state: 'done' };
     } catch (e) {
-      end = e.code === 'cancelled' ? { state: 'cancelled' } : { state: 'error', message: e.code === 'auth' ? 'auth' : e.message };
+      // A page that was being read when the user stopped it gives an error of its own.
+      end = e.code === 'cancelled' || ctl.signal.aborted ? { state: 'cancelled' } : { state: 'error', message: e.code === 'auth' ? 'auth' : e.message };
       if (end.state === 'error') console.error('[MH]', e);
     }
     ctl.abort(); // whatever is still in flight is no longer needed
     clearInterval(heartbeat);
     await flush();
+    const word = last = { type: 'off-course-end', id: job.id, ...end, patch: { files: total.files, failed: total.failed, bytes: total.bytes, title: total.title, empty: total.empty, failures: total.failures.slice(0, 50) } };
     running = null;
-    await tell({ type: 'off-course-end', id: job.id, ...end, patch: { files: total.files, failed: total.failed, bytes: total.bytes, title: total.title, empty: total.empty, failures: total.failures.slice(0, 50) } });
+    await MH.dropTemp();
+    // A message that meets the worker while Chrome stops it is lost.
+    for (let wait = 500; last === word; wait = Math.min(wait * 2, 30000)) if (await tell(word)) { if (last === word) last = null; } else await MH.sleep(wait);
   }
 
   async function runCourse(job, course, signal, report, total) {
@@ -60,12 +68,14 @@
     const shareMode = !!settings.shareMode;
     let { items, sections, known, missing = [] } = course;
     let { courseName, courseId } = course;
+    MH.site.use(course.courseUrl);
     if (!items) {
       const c = await MH.scanCourse(course.courseUrl, { signal });
       courseName = c.courseName; courseId = c.courseId || courseId; sections = c.sections; missing = c.missing;
       const all = c.sections.flatMap((s) => s.items);
       known = all.map(itemKey);
-      items = all.filter((it) => MH.defaultChecked(it, settings));
+      // `only`: the news of this course, as numbers of activities (lib/news.js).
+      items = all.filter((it) => (course.only ? course.only.includes(it.id) && !/^(?:file|coursepage)$/.test(it.type) : MH.defaultChecked(it, settings)));
       if (course.onlyNew) items = await onlyNew(items, course.prevSeen, signal);
     }
     total.title = courseName;
@@ -76,13 +86,19 @@
       return;
     }
 
+    const own = MH.site.scoped(course.courseUrl, courseId); // what is stored must not mix with the same number in another Moodle
     const ctx = { signal, settings, shareMode, urlTraces: [] };
-    const { results, errors } = await fetchAll(items, ctx, { courseId, courseUrl: course.courseUrl, maxAge: job.resumed ? 24 * HOUR : HOUR }, report);
+    const { results, errors } = await fetchAll(items, ctx, { courseId: own, courseUrl: course.courseUrl, maxAge: job.resumed ? 24 * HOUR : HOUR }, report);
     errors.push(...lost);
 
     report({ phase: 'zip', done: 0, total: 0, current: '' });
     const gradesCsv = settings.includeGrades && !shareMode && courseId ? await MH.fetchGrades(course.courseUrl, courseId, ctx) : null;
-    const pack = MH.packCourse({ courseName, courseId, courseUrl: course.courseUrl, items, sections, results, errors, gradesCsv, urlTraces: ctx.urlTraces, options: settings, version: job.version });
+    // `results` stays as it came: its sizes are what the next visit compares to.
+    const ready = await MH.prepare(results, items, settings, { signal });
+    const text = settings.keepCourseText && !shareMode && courseId ? MH.courseText({ courseId: own, courseName, items, results: ready, known, signal, onProgress: (p) => report({ phase: 'text', ...p }) }) : null;
+    await text?.read(Date.now() + 60000).catch((e) => { if (e.code === 'cancelled') throw e; console.error('[MH] text', e); });
+    report({ phase: 'zip', done: 0, total: 0, current: '' });
+    const pack = await MH.packCourse({ courseName, courseId, courseUrl: course.courseUrl, items, sections, results: ready, errors, gradesCsv, urlTraces: ctx.urlTraces, options: settings, version: job.version, texts: text?.pages });
     const zip = await MH.buildZip(pack.files, { signal, onProgress: (done, n) => report({ phase: 'zip', done, total: n }) });
     const failedItems = new Set([...errors.map((e) => e.item), ...pack.problems.map((p) => p.item)]);
     const downloaded = items.filter((it) => !failedItems.has(it)).map((it) => {
@@ -98,11 +114,20 @@
       course: { courseId, courseName, courseUrl: course.courseUrl, downloaded, known: (known || items.map(itemKey)).filter((k) => !failedKeys.has(k)) },
     });
     mustBeSaved(saved);
+    if (text) await keepText(text, signal);
     // Checkpoints are for a download that stopped. Next time the course is
     // read afresh, or replaced files would come out in their old version.
-    await MH.idb.deleteByIndex('checkpoints', 'course', courseId).catch(() => {});
+    await MH.idb.deleteByIndex('checkpoints', 'course', own).catch(() => {});
     total.files += pack.fileCount; total.failed += failedItems.size; total.bytes += zip.size;
     total.failures.push(...errors.map((e) => ({ name: e.item.name, message: e.message })), ...pack.problems.map((p) => ({ name: `${p.item.name} / ${p.name}`, message: p.message })));
+  }
+
+  // The ZIP is on the disk already, so whatever happens here is no failure of
+  // the download. A cancel keeps what was read.
+  async function keepText(text, signal) {
+    try { await text.read(Date.now() + 10 * 60000); } catch (e) { if (e.code !== 'cancelled') console.error('[MH] text', e); }
+    try { await text.save(); } catch (e) { console.error('[MH] text', e); }
+    if (signal.aborted && running.more) throw new MHError('cancelled');
   }
 
   // New since last time, plus files, folders and pages that changed.
@@ -113,7 +138,7 @@
       const before = prev.items.find((p) => itemKey(p) === itemKey(it));
       if (!before) return false;
       if (MH.hasPrint(it)) {
-        try { return (await MH.contentPrint(it, { signal })) !== before.print; } catch (e) { if (e.code === 'cancelled' || e.code === 'auth') throw e; return true; }
+        try { return !MH.samePrint(before.print, await MH.contentPrint(it, { signal })); } catch (e) { if (e.code === 'cancelled' || e.code === 'auth') throw e; return true; }
       }
       const size = before.size && await MH.probeItemSize(it);
       return !!size && size !== before.size;
@@ -124,7 +149,8 @@
   const HOUR = 3600 * 1000;
   async function fetchAll(items, ctx, { courseId, courseUrl, maxAge }, report) {
     // A login page behind one item is that item's trouble, unless the course
-    // page itself asks for a login too.
+    // page itself asks for a login too. Where the login is on another host, a
+    // file behind it looks like a dropped connection.
     const loggedOut = () => MH.fetchHtml(courseUrl, { signal: ctx.signal }).then(() => false, (e) => { if (e.code === 'cancelled') throw e; return e.code === 'auth'; });
     const errors = [];
     let done = 0;
@@ -140,9 +166,11 @@
         report({ current: item.name });
         try {
           got = await MH.fetchItem(item, ctx);
-          if (courseId && !got.some((r) => r.kind === 'problem')) await MH.idb.put('checkpoints', { id, courseId, at: Date.now(), results: got }).catch(() => {});
+          got = await park({ id, courseId, at: courseId && !got.some((r) => r.kind === 'problem') ? Date.now() : 0, results: got });
         } catch (e) {
-          if (e.code === 'cancelled' || e.code === 'auth' && await loggedOut()) throw e;
+          if (e.code === 'cancelled') throw e;
+          if (/^(?:auth|network)$/.test(e.code) && await loggedOut()) throw new MHError('auth');
+          if (MH.diskFull()) throw new MHError('disk', 'disk');
           errors.push({ item, message: e.message || String(e) });
         }
       }
@@ -152,10 +180,23 @@
     return { results, errors };
   }
 
+  // Puts what was fetched into the database and goes on with the copy from
+  // there: it lies on the disk, while Chrome has room for only some 500 MB of
+  // Blobs in memory. With `at` it is also a checkpoint to continue from.
+  async function park(row) {
+    try {
+      await MH.idb.put('checkpoints', row);
+      const { results } = await MH.idb.get('checkpoints', row.id);
+      for (const r of row.results) if (r.blob) MH.discard(r.blob);
+      return results;
+    } catch { return row.results; }
+  }
+
   // Right-click queue, and single "download this" links.
   async function runQueue(job, signal, report, total) {
     const startedAt = Date.now();
     const ctx = { signal, settings: job.settings, urlTraces: [] };
+    MH.site.use((job.entries.find((e) => !MH.site.mayRead(e.url)) || job.entries[0]).url);
     const files = [], used = new Set(), links = [], ok = [];
     let done = 0;
     report({ phase: 'download', done: 0, total: job.entries.length });
@@ -172,6 +213,7 @@
         ok.push(e.key);
       } catch (err) {
         if (err.code === 'cancelled' || err.code === 'auth') throw err;
+        if (MH.diskFull()) throw new MHError('disk', 'disk');
         total.failed++;
         total.failures.push({ name: e.linkText || e.url, message: err.message });
       }
@@ -212,6 +254,7 @@
   const videos = new Map(); // key -> { promise, ctl }
   const fileOf = new Map(); // blob url -> file name on disk
 
+  // video:start
   async function fetchVideo({ key, url }, ctl) {
     const dir = await navigator.storage.getDirectory();
     const name = `video_${key.replace(/[^\w-]/g, '')}.mp4`;
@@ -259,11 +302,12 @@
     fileOf.set(blobUrl, name);
     return { ok: true, blobUrl, size: file.size };
   }
+  // video:end
 
   async function cleanDisk() {
     try {
       const dir = await navigator.storage.getDirectory();
-      for await (const name of dir.keys()) if (name.startsWith('video_') && ![...fileOf.values()].includes(name)) await dir.removeEntry(name).catch(() => {});
+      for await (const name of dir.keys()) if (name.startsWith('video_') && ![...fileOf.values()].includes(name) || name.startsWith(MH.TEMP_PREFIX)) await dir.removeEntry(name).catch(() => {});
     } catch {}
   }
 
@@ -278,19 +322,20 @@
 
   // ===== Messages =====
   const handlers = {
-    'course-busy': () => ({ busy: !!running }),
+    'course-busy': () => ({ busy: !!running, id: running?.id || last?.id }),
     'course-start': ({ job }) => {
       if (running) return { ok: false, error: 'busy' };
       runJob(job);
       return { ok: true };
     },
-    'course-cancel': () => { running?.ctl.abort(); return { busy: !!running }; },
+    'course-cancel': () => { running?.ctl.abort(); return { busy: !!(running || last) }; }, // busy: its end is still to come
     'course-saved': ({ blobUrl, ...r }) => { saves.get(blobUrl)?.(r); saves.delete(blobUrl); return { ok: true }; },
     revoke: ({ blobUrl }) => { revoke(blobUrl); return { ok: true }; },
     'zip-text': async ({ files }) => {
       const blob = await MH.buildZip(files.map((f) => ({ path: f.path, blob: new Blob([f.text], { type: f.type || 'text/plain;charset=utf-8' }) })));
       return { ok: true, blobUrl: URL.createObjectURL(blob), size: blob.size };
     },
+    // video:start
     // Asking twice for the same key joins the download already in progress,
     // which is how a restarted worker picks it up again.
     video: async (m) => {
@@ -302,10 +347,11 @@
       }
       return v.promise;
     },
-    'video-cancel': () => { for (const v of videos.values()) v.ctl.abort(); return { ok: true }; },
+    'video-cancel': ({ local = false }) => { for (const [k, v] of videos) if (k.startsWith('local_') === local) v.ctl.abort(); return { ok: true }; },
+    // video:end
   };
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (msg?.to !== 'offscreen' || !handlers[msg.type]) return;
+    if (msg?.to !== 'offscreen' || !MH.site.fromUs(sender) || !handlers[msg.type]) return;
     Promise.resolve().then(() => handlers[msg.type](msg)).then(sendResponse, (e) => sendResponse({ ok: false, error: String(e?.message || e) }));
     return true;
   });

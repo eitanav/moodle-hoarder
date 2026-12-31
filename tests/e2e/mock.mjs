@@ -3,20 +3,24 @@
 // has broken the extension before is built in: slow page changes, a list that
 // dies on a real page load, videos that need a Referer, dropped connections.
 process.env.TZ = 'Asia/Jerusalem'; // same clock as the test browser
+import http from 'node:http';
 import https from 'node:https';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { activity, ACTIVITIES } from './mock-activities.mjs';
 
 export function certificate() {
   const dir = mkdtempSync(join(tmpdir(), 'mh-cert-'));
   const key = join(dir, 'k.pem'), crt = join(dir, 'c.pem');
-  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=mh-mock', '-addext', 'subjectAltName=DNS:*.ariel.ac.il,DNS:*.zoom.us,DNS:zoom.us', '-keyout', key, '-out', crt], { stdio: 'ignore' });
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=mh-mock', '-addext', 'subjectAltName=DNS:*.ariel.ac.il,DNS:*.example.ac.il,DNS:*.zoom.us,DNS:zoom.us', '-keyout', key, '-out', crt], { stdio: 'ignore' });
   const cert = readFileSync(crt);
   const spki = crypto.createHash('sha256').update(new crypto.X509Certificate(cert).publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-  return { key: readFileSync(key), cert, spki };
+  const pair = { key: readFileSync(key), cert, spki };
+  rmSync(dir, { recursive: true, force: true });
+  return pair;
 }
 
 const newState = () => ({ loggedIn: true, zoom: {}, hits: [], replaced: false, slowFile: 0, zoomLoads: 0, videoCuts: 1, listDelay: 250 });
@@ -25,16 +29,21 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const ZIP = Buffer.from('504b0506000000000000000000000000000000000000', 'hex');
 const LOGIN = '<!doctype html><html lang="he"><body id="page-login-index"><form action="https://moodlearn.ariel.ac.il/login/index.php"><input type="password"></form></body></html>';
 
-const moodlePage = (title, main, { cls = '', lang = 'he' } = {}) => `<!doctype html><html lang="${lang}" dir="${lang === 'he' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${title}</title><style>body{font:16px Arial;margin:0}#page{padding:24px}nav{padding:12px 24px;background:#1b3a5c;color:#fff}.sr-only,.accesshide{position:absolute;width:1px;height:1px;overflow:hidden}</style></head><body id="page" class="${cls}"><nav>Moodle <a href="https://moodlearn.ariel.ac.il/course/view.php?id=1">דף הבית</a></nav><div id="page-content"><header id="page-header"><div class="page-header-headings"><h1>${title}</h1></div></header><section id="region-main"><div role="main">${main}</div></section></div></body></html>`;
+const moodlePage = (title, main, { cls = '', lang = 'he' } = {}) => `<!doctype html><html lang="${lang}" dir="${lang === 'he' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${title}</title><style>body{font:16px Arial;margin:0}#page{padding:24px}nav{padding:12px 24px;background:#1b3a5c;color:#fff}.sr-only,.accesshide{position:absolute;width:1px;height:1px;overflow:hidden}</style><script>var M = {}; M.yui = {};
+M.cfg = {"wwwroot":"https:\\/\\/moodlearn.ariel.ac.il","sesskey":"mockkey","sessiontimeout":"7200","userId":4};var yui1ConfigFn = 1;
+</script></head><body id="page" class="${cls}"><nav>Moodle <a href="https://moodlearn.ariel.ac.il/course/view.php?id=1">דף הבית</a> <a href="https://moodlearn.ariel.ac.il/login/logout.php?sesskey=mockkey">יציאה</a></nav><div id="page-content"><header id="page-header"><div class="page-header-headings"><h1>${title}</h1></div></header><section id="region-main"><div role="main">${main}</div></section></div></body></html>`;
 
 const act = (type, id, name) => `<li class="activity ${type} modtype_${type}" id="module-${id}"><div class="activity-item"><div class="activityname"><a href="https://moodlearn.ariel.ac.il/mod/${type}/view.php?id=${id}" class="aalink stretched-link"><span class="instancename">${name} <span class="accesshide"> ${type}</span></span></a></div></div></li>`;
 const section = (n, name, items) => `<li id="section-${n}" class="section course-section main" data-region="course-section"><div class="course-section-header"><h3 class="sectionname" data-region="section-title"><a href="#s${n}">${name}</a></h3><button class="btn">Expand</button></div><ul class="section">${items.join('')}</ul></li>`;
+
+// Named by Moodle but closed for this student: no link, only the reason.
+const locked = (id, name) => `<li class="activity resource modtype_resource hasinfo" id="module-${id}" data-for="cmitem" data-id="${id}"><div class="activity-item" data-activityname="${name}"><div class="activityname"><span class="instancename">${name}</span></div><div class="availabilityinfo isrestricted" data-region="availabilityinfo">לא זמין אלא אם: אחרי 1 בינואר 2030</div></div></li>`;
 
 const COURSE = (state) => moodlePage('מבוא למדעי הקוגניציה', `<ul class="topics">${[
   section(0, 'כללי', [act('forum', 11, 'לוח הודעות'), act('resource', 12, 'סילבוס הקורס'), act('url', 13, 'סרטון פתיחה')]),
   section(1, 'שבוע 1: מהי קוגניציה?', [act('resource', 21, 'הרצאה 1 - מבוא'), act('resource', 22, 'מאמר: Marr 1982'), act('url', 23, 'קישור לסילבוס'), act('page', 24, 'רשימת קריאה')]),
   section(2, 'שבוע 2: תפיסה ותשומת לב', [act('folder', 31, 'מצגות השבוע'), act('folder', 32, 'קבצי עזר'), act('assign', 33, 'מטלה 1: ניתוח ניסוי'), act('quiz', 34, 'בוחן קצר')]),
-  section(3, 'שבוע 3: זיכרון', [act('book', 41, 'חוברת הקורס'), act('resource', 42, 'קובץ שבור'), act('url', 43, 'הקלטת שיעור'), act('resource', 44, 'הרצאה 3 - זיכרון עבודה')]),
+  section(3, 'שבוע 3: זיכרון', [act('book', 41, 'חוברת הקורס'), act('resource', 42, 'קובץ שבור'), act('url', 43, 'הקלטת שיעור'), act('resource', 44, 'הרצאה 3 - זיכרון עבודה'), locked(45, 'פתרון מטלה 1')]),
   ...(state.replaced ? [section(4, 'שבוע 4: שפה', [act('resource', 51, 'הרצאה 4 - שפה')])] : []),
 ].join('')}</ul>`, { cls: 'course-101' });
 
@@ -44,6 +53,7 @@ const label = (id, body) => `<li class="activity label modtype_label" id="module
 const ODD_COURSE = moodlePage('קורס מוזר', `<ul class="topics"><li id="section-0" class="section course-section main"><h3 class="sectionname">כללי</h3><p>ברוכים הבאים</p></li>${section(1, 'שבוע 1', [
   act('url', 91, 'אתר הקורס'), label(90, 'המצגת: <a href="https://moodlearn.ariel.ac.il/pluginfile.php/90/mod_label/intro/0/slides-week1.pdf">מצגת פתיחה</a>'), act('url', 92, 'אתר עם כניסה'),
   act('page', 93, 'מאמרים'), act('assign', 94, 'תרגיל קצר'), act('page', 95, 'דף עם איורים'), act('url', 96, 'לבוחן'), act('url', 97, 'אתר המעבדה'), act('folder', 98, 'מצגות')])}</ul>`, { cls: 'course-107' });
+const ACTIVITY_COURSE = moodlePage('קורס פעילויות', `<ul class="topics">${section(1, 'פעילויות', ACTIVITIES.map((a) => act(...a)))}</ul>`, { cls: 'course-108' });
 const EMPTY_COURSE = moodlePage('סמינר מחקר', '<ul class="topics"><li id="section-0" class="section course-section main"><h3 class="sectionname">כללי</h3></li></ul>', { cls: 'course-105' });
 // One section per page: the front page holds only links to the sections.
 const SPLIT = moodlePage('סטטיסטיקה ב', `<ul class="topics">${[1, 2, 3].map((n) => `<li id="section-${n}" class="section course-section main"><h3 class="sectionname"><a href="https://moodlearn.ariel.ac.il/course/section.php?id=90${n}">יחידה ${n}</a></h3></li>`).join('')}</ul>`, { cls: 'course-104' });
@@ -54,7 +64,7 @@ const DASH = () => {
   const ev = (mod, id, title, course, d, extra = '') => `<div class="list-group-item timeline-event-list-item flex-column pt-2 pb-0 border-0 px-2" data-region="event-list-item"><div class="d-flex"><small class="text-right">${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</small><div class="event-name-container"><h6 class="event-name mb-0 pb-1 text-truncate"><a href="https://moodlearn.ariel.ac.il/mod/${mod}/view.php?id=${id}" title="${title}" aria-label="${title}">${title}</a></h6><small class="mb-0 course-name">${course}</small>${extra}</div></div></div>`;
   const group = (d, evs) => `<div class="border-bottom pb-2"><div class="mt-3" data-region="event-list-content-date" data-timestamp="${day(d)}"><h5 class="h6 d-inline font-weight-bold px-2">${d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h5></div><div class="list-group list-group-flush">${evs.join('')}</div></div>`;
   const a = soon(-1), b = soon(2, 12, 0), c = soon(12, 23, 59);
-  return moodlePage('לוח בקרה', `<section class="block_timeline block" data-block="timeline"><h5>ציר זמן</h5><div data-region="event-list-content">${group(a, [ev('assign', 71, 'תרגיל 3 להגשה', 'סטטיסטיקה ב', a, '<span class="badge badge-danger">באיחור</span>')])}${group(b, [ev('assign', 33, 'מטלה 1: ניתוח ניסוי', 'מבוא למדעי הקוגניציה', b), ev('quiz', 34, 'בוחן קצר נסגר', 'מבוא למדעי הקוגניציה', b)])}<div id="later"></div></div><div data-region="view-more"><button class="btn" onclick="setTimeout(()=>{document.getElementById('later').innerHTML=document.getElementById('t').innerHTML;this.remove()},400)">הצגת פעילויות נוספות</button></div><template id="t">${group(c, [ev('assign', 73, 'עבודת סיכום', 'סמינר מחקר', c)])}</template></section>`, { cls: 'pagelayout-mydashboard' });
+  return moodlePage('לוח בקרה', `<script>var M = { cfg: {"wwwroot":"https:\\/\\/moodlearn.ariel.ac.il","sesskey":"mockkey"} };</script><section class="block_timeline block" data-block="timeline"><h5>ציר זמן</h5><div data-region="event-list-content">${group(a, [ev('assign', 71, 'תרגיל 3 להגשה', 'סטטיסטיקה ב', a, '<span class="badge badge-danger">באיחור</span>')])}${group(b, [ev('assign', 33, 'מטלה 1: ניתוח ניסוי', 'מבוא למדעי הקוגניציה', b), ev('quiz', 34, 'בוחן קצר נסגר', 'מבוא למדעי הקוגניציה', b)])}<div id="later"></div></div><div data-region="view-more"><button class="btn" onclick="setTimeout(()=>{document.getElementById('later').innerHTML=document.getElementById('t').innerHTML;this.remove()},400)">הצגת פעילויות נוספות</button></div><template id="t">${group(c, [ev('assign', 73, 'עבודת סיכום', 'סמינר מחקר', c)])}</template></section>`, { cls: 'pagelayout-mydashboard' });
 };
 const COURSES = moodlePage('הקורסים שלי', `<div data-region="courses-view" id="cv">טוען…</div><script>setTimeout(()=>{document.getElementById('cv').innerHTML=[[101,'מבוא למדעי הקוגניציה'],[104,'סטטיסטיקה ב'],[105,'סמינר מחקר']].map(([i,n])=>'<div class="card course-card" data-region="course-content" data-course-id="'+i+'"><a href="https://moodlearn.ariel.ac.il/course/view.php?id='+i+'" tabindex="-1"><div class="card-img"></div><span class="sr-only">'+n+'</span></a><div class="card-body"><a href="https://moodlearn.ariel.ac.il/course/view.php?id='+i+'" class="aalink coursename"><span class="sr-only">שם הקורס</span><span class="multiline"><span aria-hidden="true">'+n+'</span></span></a></div></div>').join('')},500)</script>`);
 
@@ -66,15 +76,29 @@ function moodle(state, req, res, u) {
   const F = 'https://moodlearn.ariel.ac.il/pluginfile.php';
   if (!state.loggedIn && !p.startsWith('/login')) return go('https://moodlearn.ariel.ac.il/login/index.php');
   if (p.startsWith('/login')) return html(LOGIN);
-  if (p === '/course/view.php') return html(id === 101 ? COURSE(state) : id === 104 ? SPLIT : id === 105 ? EMPTY_COURSE : id === 106 ? SMALL_COURSE : id === 107 ? ODD_COURSE : moodlePage('?', '', {}), 200);
+  if (p === '/course/view.php') return html(id === 101 ? COURSE(state) : id === 104 ? SPLIT : id === 105 ? EMPTY_COURSE : id === 106 ? SMALL_COURSE : id === 107 ? ODD_COURSE : id === 108 ? ACTIVITY_COURSE : moodlePage('?', '', {}), 200);
   if (p === '/course/section.php') { const n = id - 900; if (state.brokenSection === n) return html('error', 500); return html(moodlePage(`יחידה ${n}`, `<ul>${section(n, `יחידה ${n}`, [act('resource', 60 + n, `שיעור ${n}`)])}</ul>`, { cls: 'course-104' })); }
   if (p === '/my/courses.php') return html(COURSES);
+  // Pages and answers of Moodle's web service that a test decides on.
+  if (state.pages?.[p + u.search]) return html(moodlePage(...state.pages[p + u.search]));
+  if (p === '/lib/ajax/service.php') {
+    let body = '';
+    req.on('data', (c) => { body += c; }).on('end', () => {
+      const json = (x) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(x)); };
+      if (u.searchParams.get('sesskey') !== 'mockkey') return json([{ error: true, exception: { errorcode: 'invalidsesskey', message: 'Your session has most likely timed out' } }]);
+      json(JSON.parse(body).map(({ methodname, args }) => { const data = state.ajax?.(methodname, args); return data ? { error: false, data } : { error: true, exception: { errorcode: 'servicenotavailable', message: methodname } }; }));
+    });
+    return;
+  }
   if (p === '/my/') return html(DASH());
   if (p === '/mod/resource/view.php') {
     if (id === 42) return html('error', 500);
     if (id === 22) return html(moodlePage('מאמר', `<div class="resourcecontent"><object id="resourceobject" data="${F}/22/mod_resource/content/1/marr1982.pdf" type="application/pdf"></object></div>`));
     return go(`${F}/${id}/mod_resource/content/1/${id === 21 ? '1.pdf' : id === 12 ? encodeURIComponent('סילבוס תשפ"ז.pdf') : id === 44 ? 'big.pdf' : `lecture${id}.pdf`}`);
   }
+  // A test's own files: state.files[activity id] = { name, data, type }
+  const own = state.files?.[id || p.match(/^\/pluginfile\.php\/(\d+)/)?.[1]];
+  if (own && /^\/(?:pluginfile|mod\/folder\/download)/.test(p)) return file(own.data, own.name, own.type);
   if (p.startsWith('/pluginfile.php/')) {
     const name = decodeURIComponent(p.split('/').pop());
     if (/\.png$/.test(name)) return file(/\/95\//.test(p) ? Buffer.concat([PNG, Buffer.from(name)]) : PNG, name, 'image/png');
@@ -88,6 +112,9 @@ function moodle(state, req, res, u) {
     return file(state.replaced && p.includes('/21/') ? Buffer.concat([PDF, PDF]) : PDF, name);
   }
   if (p === '/mod/folder/download_folder.php') return id === 31 ? file(ZIP, 'מצגות השבוע-20260301.zip', 'application/zip') : html(moodlePage('שגיאה', 'אין הרשאה'));
+  const made = activity(state, p, u);
+  if (made?.status) return html(moodlePage('שגיאה', 'שגיאה'), made.status);
+  if (made !== undefined) return html(moodlePage('פעילות', made));
   if (p === '/enrol/index.php') return html(moodlePage('אפשרויות רישום', 'ישראל ישראלי, אי אפשר להירשם לקורס'));
   if (p === '/mod/quiz/view.php') return html(moodlePage('בוחן', '<p>לפני הבוחן: <a href="https://www.youtube.com/watch?v=zzz">סרטון</a></p>'));
   if (p === '/mod/folder/view.php' && id === 98) return html(moodlePage('מצגות', `<div class="foldertree">${['week1.pdf', ...(state.grown ? ['week2.pdf'] : [])].map((n) => `<a href="${F}/98/mod_folder/content/0/${n}?forcedownload=1">${n}</a>`).join('')}</div>`));
@@ -151,7 +178,7 @@ function zoom(state, req, res, u) {
     if (p.includes('/recording/play')) return json({ status: true, result: { playUrl: `https://ariel-ac-il.zoom.us/rec/share/lesson-${u.searchParams.get('n')}?startTime=1` } });
   }
   if (host === 'ssrweb.zoom.us') {
-    const buf = VIDEO(n);
+    const buf = state.recording || VIDEO(n); // recording: a real one, for the transcriber
     if (req.headers.referer !== 'https://ariel-ac-il.zoom.us/') return send('<html>denied', 'text/html', 403);
     const from = +(req.headers.range?.match(/bytes=(\d+)-/)?.[1] || 0);
     res.writeHead(206, { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${buf.length - 1}/${buf.length}`, 'content-length': buf.length - from });
@@ -184,13 +211,42 @@ function zoom(state, req, res, u) {
   send('not found', 'text/plain', 404);
 }
 
-export function startMock() {
+// `moodle`: address of a real Moodle (tests/real), which then answers in place
+// of the imitation. Zoom stays imitated.
+function passOn(moodle, req, res) {
+  const to = new URL(moodle);
+  const up = http.request({ host: to.hostname, port: to.port, path: req.url, method: req.method, headers: { ...req.headers, 'x-forwarded-proto': 'https' } }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+  up.on('error', () => { res.writeHead(502); res.end('moodle is down'); });
+  res.on('close', () => up.destroy());
+  req.pipe(up);
+}
+
+// A second university: the same pages and the same course numbers at another
+// address, in a subfolder. state.other is its state (what is not set there is
+// as in the first one).
+const OTHER = 'https://moodle.example.ac.il/moodle';
+function elsewhere(res) {
+  const to = (s) => s.replaceAll('https://moodlearn.ariel.ac.il', OTHER).replaceAll('https:\\/\\/moodlearn.ariel.ac.il', OTHER.replaceAll('/', '\\/')).replaceAll('מבוא למדעי הקוגניציה', 'מבוא לפיזיקה');
+  return Object.assign(Object.create(res), {
+    writeHead: (code, headers) => { const h = { ...headers }; if (h.location) h.location = to(h.location); return res.writeHead(code, h); },
+    end: (body) => res.end(typeof body === 'string' ? to(body) : body),
+  });
+}
+
+export function startMock({ moodle: real = '' } = {}) {
   const { key, cert, spki } = certificate();
   const state = newState();
+  state.other = Object.create(state);
   const server = https.createServer({ key, cert }, (req, res) => {
     const u = new URL(req.url, `https://${req.headers.host}`);
     state.trap?.(u);
     state.hits.push(`${req.method} ${u.hostname}${u.pathname}${u.search}`);
+    if (real && u.hostname === 'moodlearn.ariel.ac.il') return passOn(real, req, res);
+    if (u.hostname === 'moodle.example.ac.il') {
+      if (state.other.sso) { res.writeHead(303, { location: 'https://login.example.org/saml' }); return res.end(); }
+      if (!u.pathname.startsWith('/moodle/') || state.other.notMoodle) { res.writeHead(404, { 'content-type': 'text/html' }); return res.end('<h1>Not found</h1>'); }
+      return moodle(state.other, req, elsewhere(res), new URL(u.href.replace('/moodle/', '/')));
+    }
     if (u.hostname === 'syllabus.ariel.ac.il') {
       const pdf = u.pathname === '/file/download.pdf';
       res.writeHead(200, { 'content-type': pdf ? 'application/pdf' : 'text/html; charset=utf-8' });

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moodle Hoarder</title>
+<link rel="icon" href="icons/icon-32.png">
+<script src="theme-bootstrap.js"></script>
+<link rel="stylesheet" href="ui/theme.css">
+<link rel="stylesheet" href="study.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><img class="logo" src="icons/logo.svg" alt="" width="26" height="26"><strong data-i18n="study.title"></strong></div>
+    <label class="pick"><span class="mut" data-i18n="study.course"></span><select id="course" class="field"></select></label>
+    <div id="belongs"></div>
+    <nav id="tabs"></nav>
+    <div id="side"></div>
+    <div id="links">
+      <a id="toOptions" href="options.html" target="_blank"><span data-i18n="study.settings"></span></a>
+      <!-- personal:start --><a id="toPersonal" href="personal.html" target="_blank"><span data-i18n="me.open"></span></a><!-- personal:end -->
+    </div>
+  </aside>
+  <div class="page">
+    <section id="jobs" aria-live="polite"></section>
+    <main id="main"></main>
+  </div>
+</div>
+<script src="settings.js"></script>
+<script src="i18n.js"></script>
+<script src="strings/study.js"></script>
+<script src="strings/look.js"></script>
+<script src="strings/ai.js"></script>
+<script src="strings/exam.js"></script>
+<script src="strings/ask.js"></script>
+<script src="strings/summary.js"></script>
+<script src="strings/cards.js"></script>
+<script src="strings/tasks.js"></script>
+<!-- personal:start --><script src="strings/personal.js"></script><!-- personal:end -->
+<script src="strings/site.js"></script>
+<script src="strings/transcriber.js"></script>
+<script src="lib/util.js"></script>
+<script src="lib/net.js"></script>
+<script src="lib/site.js"></script>
+<script src="lib/dates.js"></script>
+<script src="lib/idb.js"></script>
+<script src="lib/disk.js"></script>
+<script src="lib/zip.js"></script>
+<script src="lib/unzip.js"></script>
+<script src="lib/pdf-text.js"></script>
+<script src="lib/markdown.js"></script>
+<script src="lib/extract.js"></script>
+<script src="lib/moodle.js"></script>
+<script src="lib/deadlines.js"></script>
+<script src="lib/transcript.js"></script>
+<script src="lib/exam-model.js"></script>
+<script src="lib/classify.js"></script>
+<script src="lib/highlights.js"></script>
+<script src="lib/search.js"></script>
+<script src="lib/library.js"></script>
+<script src="lib/answer.js"></script>
+<script src="lib/outline.js"></script>
+<script src="lib/exam-topics.js"></script>
+<script src="lib/planner.js"></script>
+<script src="lib/assignment.js"></script>
+<script src="lib/ai.js"></script>
+<script src="lib/srs.js"></script>
+<script src="lib/anki.js"></script>
+<script src="lib/apkg.js"></script>
+<script src="lib/deck.js"></script>
+<script src="lib/campus.js"></script>
+<script src="ui/dom.js"></script>
+<script src="ui/overlay.js"></script>
+<script src="ui/jobs.js"></script>
+<script src="ui/site.js"></script>
+<script src="study/exam.js"></script>
+<script src="study/ask.js"></script>
+<script src="study/summary.js"></script>
+<script src="study/cards.js"></script>
+<script src="study/quiz.js"></script>
+<script src="study/tasks.js"></script>
+<script src="study/plan.js"></script>
+<script src="study.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+ "w-nursing": { "facts": { "length": ["6-8 עמודים"], "layout": ["אריאל 12", "1.5"], "team": ["אישית"], "due": ["31/1/27"], "late": ["3 ימים"], "weight": ["40%"], "cite": ["APA", "5 מקורות"] }, "not": ["ai"], "due": "2027-01-31 23:59", "ids": ["א", "ב", "ג", "ד"] },
+ "w-physics-en": { "facts": { "team": ["alone|own"], "due": ["November 19"], "late": ["No late"], "where": ["print"] }, "not": ["ai", "cite", "layout", "length", "weight"], "ids": ["1", "1.a", "1.b", "1.c", "2", "3", "4"] },
+ "w-cinema": { "facts": { "length": ["600-800 מיל", "3 שורות"], "due": ["יום א'"], "where": ["moodle"] }, "not": ["team", "cite", "layout", "ai"], "count": 4 },
+ "w-datamining": { "facts": { "length": ["12 עמודים", "10 דקות"], "team": ["3-4"], "file": ["PDF", "GitHub"], "due": ["10.1.2027", "31.1.2027", "28.2.2027"], "weight": ["60%"], "ai": ["Copilot"], "deliver": ["מצגת", "דוח"] }, "not": ["cite", "layout", "late"], "ids": ["1", "2", "3", "4"] },
+ "w-lit": { "facts": { "length": ["עמוד וחצי"], "where": ["print", "mail"], "due": ["12 בינואר"], "deliver": ["חיבור"] }, "not": ["team", "weight", "ai", "layout"], "count": 2 }
+}

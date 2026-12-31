@@ -16,28 +16,34 @@ let settings;
 const SECTIONS = [
   { id: 'look', items: [
     { key: 'uiLanguage', seg: ['auto', 'he', 'en'] }, { key: 'theme', seg: ['auto', 'light', 'dark'] },
-    { key: 'accentColor', seg: ['orange-pink', 'blue-ariel'] }, { key: 'compactMode' },
+    { key: 'compactMode' }, // the colours: options/appearance.js
   ] },
-  { id: 'zip', items: [{ key: 'zipLayout', seg: ['sections', 'flat', 'both'] }, { key: 'smartNames' }, { key: 'includeIndex' }, { key: 'includeGrades' }, { key: 'includeJson' }] },
+  { id: 'zip', items: [{ key: 'zipLayout', seg: ['sections', 'flat', 'both'] }, { key: 'smartNames' }, { key: 'unpackFolders' }, { key: 'shortSections' }, { key: 'includeIndex' }, { key: 'includeGrades' }, { key: 'exportMarkdown' }, { key: 'includeJson' }] },
   { id: 'download', items: [{ key: 'saveAs' }, { key: 'downloadSubfolder', text: 'Moodle/2026' }, { key: 'maxFileSizeMB', number: true }, { key: 'fileTypes', types: true }] },
   { id: 'menu', items: [{ key: 'rightClickBehavior', seg: ['immediate', 'queue', 'ask'] }, { key: 'rightClickSaveAs' }] },
-  { id: 'zoom', items: [{ key: 'transcriptFormats', seg: ['txt', 'vtt', 'both'] }, { key: 'examHighlights' }, { key: 'transcriptConcurrency', seg: [1, 2, 3] }, { key: 'videoConcurrency', seg: [1, 2, 3] }] },
+  { id: 'zoom', items: [{ key: 'transcriptFormats', seg: ['txt', 'vtt', 'both'] }, { key: 'examHighlights' }, { key: 'examSmart' }, { key: 'transcriptConcurrency', seg: [1, 2, 3] }] },
+  { id: 'study', items: [{ key: 'keepCourseText' }] },
+  { id: 'ai' },
+  { id: 'transcriber' },
+  { id: 'moodle', items: [{ key: 'keepSession' }, { key: 'resumeAfterLogin' }, { key: 'checkNews' }] },
   { id: 'deadlines', items: [{ key: 'deadlineReminders' }] },
   { id: 'storage', draw: drawStorage },
   { id: 'history', draw: drawHistory },
   { id: 'feedback', draw: drawFeedback },
   { id: 'about', draw: drawAbout },
 ];
+SECTIONS.find((s) => s.id === 'zoom').items.push({ key: 'videoConcurrency', seg: [1, 2, 3] }); // video-only
 
 function flash() {
-  $('saved').textContent = t('opt.saved');
+  $('saved').replaceChildren(icon('check'), t('opt.saved'));
   $('saved').classList.add('on');
   clearTimeout(flash.t);
   flash.t = setTimeout(() => $('saved').classList.remove('on'), 1200);
 }
 async function set(key, value) {
   settings = await updateSetting(key, value);
-  if (key === 'theme' || key === 'accentColor') applyTheme(settings.theme, settings.accentColor);
+  if (key === 'theme') applyTheme(value);
+  if (key.startsWith('campus')) { await MH.campus.apply(settings); draw(); }
   if (key === 'uiLanguage') { applyLanguage(resolveLanguage(value, MH.courseLang)); draw(); }
   flash();
 }
@@ -65,26 +71,47 @@ function row(it) {
 }
 
 function draw() {
+  const at = document.activeElement, back = at?.id ? `#${CSS.escape(at.id)}` : at?.name && `[name="${at.name}"]:checked`; // a redraw keeps the focus
   document.title = `${t('options.title')} - Moodle Hoarder`;
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
   $('nav').replaceChildren(...SECTIONS.map((s) => h('a', { href: `#${s.id}` }, t(`opt.${s.id}`))));
   $('main').replaceChildren(...SECTIONS.map((s) => {
     const el = h('section', { id: s.id }, h('h2', {}, t(`opt.${s.id}`)), s.items?.map(row));
     s.draw?.(el);
+    // options/*.js add what needs more than a switch: { study: (el, tools) => ... }
+    MH.optionExtras?.[s.id]?.forEach((fn) => fn(el, { set, row, flash, redraw: draw, get settings() { return settings; } }));
     return el;
   }));
   self.drawDevSections?.(); // dev-only
+  spy();
+  if (back) document.querySelector(back)?.focus({ preventScroll: true });
+}
+
+// The list at the side says which section is on screen.
+let watcher = null;
+function spy() {
+  const on = new Set();
+  watcher?.disconnect();
+  watcher = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) on.add(e.target.id); else on.delete(e.target.id);
+    const now = SECTIONS.find((s) => on.has(s.id))?.id;
+    if (now) for (const a of $('nav').children) if (a.hash === `#${now}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  }, { rootMargin: '-24px 0px -60% 0px' });
+  for (const el of $('main').children) watcher.observe(el);
 }
 
 // ----- Storage -----
 async function drawStorage(el) {
-  const [ck, tr, est] = await Promise.all([MH.idb.count('checkpoints').catch(() => 0), MH.idb.count('transcripts').catch(() => 0), navigator.storage.estimate().catch(() => ({}))]);
+  const [ck, tr, docs, est] = await Promise.all([...['checkpoints', 'transcripts', 'docs'].map((x) => MH.idb.count(x).catch(() => 0)), navigator.storage.estimate().catch(() => ({}))]);
   const line = (name, hint, label, n, fn) => h('div', { class: 'set' }, h('div', { class: 'about' }, h('span', { class: 'name' }, t(name)), h('p', {}, t(hint, { n, size: formatSize(est.usage) }))),
-    h('button', { class: 'btn', disabled: !n, onclick: async () => { if (!confirm(t(label + '.confirm'))) return; await fn(); draw(); flash(); } }, t(label)));
+    h('button', { class: 'btn', disabled: !n, onclick: async () => { if (!(await MH.ask(t(label + '.confirm'), { yes: t(label), danger: true }))) return; await fn(); draw(); flash(); } }, t(label)));
+  // With what the search by meaning made from them.
+  const wipe = async (store, kind) => { await MH.idb.clear(store); for (const v of await MH.idb.all('vectors')) if (v.id.startsWith(`${kind}|`)) await MH.idb.del('vectors', v.id); };
   el.append(
     line('opt.storage.temp', 'opt.storage.temp.hint', 'opt.storage.temp.clear', ck, () => MH.idb.clear('checkpoints')),
-    line('opt.storage.tr', 'opt.storage.tr.hint', 'opt.storage.tr.clear', tr, () => MH.idb.clear('transcripts')),
-    line('opt.reset', 'opt.reset.hint', 'opt.reset.btn', 1, async () => { settings = await resetSettings(); applyTheme(settings.theme, settings.accentColor); applyLanguage(resolveLanguage(settings.uiLanguage, MH.courseLang)); }));
+    line('opt.storage.tr', 'opt.storage.tr.hint', 'opt.storage.tr.clear', tr, () => wipe('transcripts', 'rec')),
+    line('opt.storage.docs', 'opt.storage.docs.hint', 'opt.storage.docs.clear', docs, () => wipe('docs', 'doc')),
+    line('opt.reset', 'opt.reset.hint', 'opt.reset.btn', 1, async () => { settings = await resetSettings(); applyTheme(settings.theme); await MH.campus.apply(settings); applyLanguage(resolveLanguage(settings.uiLanguage, MH.courseLang)); }));
 }
 
 // ----- History -----
@@ -104,11 +131,11 @@ async function drawHistory(el) {
   const items = list.reduce((n, e) => n + (e.successCount ?? e.itemCount ?? 0), 0);
   if (!items) return el.append(h('p', { class: 'mut' }, t('opt.history.empty')));
   const min = Math.max(1, Math.round(items * SECONDS_PER_ITEM / 60));
-  const link = (e) => { const u = e.sourceUrl || (e.courseId && `https://moodlearn.ariel.ac.il/course/view.php?id=${e.courseId}`); return /^https:\/\//.test(u || '') ? h('a', { href: u, target: '_blank', dir: 'auto' }, e.title || e.filename || '?') : e.title || '?'; };
+  const link = (e) => { const u = e.sourceUrl || (e.courseId && MH.site.courseUrl(e.courseId, MH.site.ARIEL)); return /^https:\/\//.test(u || '') ? h('a', { href: u, target: '_blank', dir: 'auto' }, e.title || e.filename || '?') : e.title || '?'; };
   el.append(
     h('div', { class: 'set', style: 'border-top:0' }, h('div', { class: 'about' }, h('div', { class: 'stat' }, min < 90 ? t('opt.saved.m', { n: min }) : t('opt.saved.h', { n: Math.round(min / 60) })), h('p', {}, t('opt.saved.note', { items, n: list.length, sec: SECONDS_PER_ITEM }))),
       h('button', { class: 'btn', onclick: async () => {
-        if (!confirm(t('opt.history.clear.confirm'))) return;
+        if (!(await MH.ask(t('opt.history.clear.confirm'), { yes: t('opt.history.clear'), danger: true }))) return;
         const all = await chrome.storage.local.get(null);
         const jobs = { course: 'mhCoursePending', transcripts: 'mhZoomPending_transcripts', videos: 'mhZoomPending_videos' };
         await chrome.storage.local.remove(['downloadHistory', 'mh-search-history', 'mh-course-clicks', ...Object.keys(all).filter((k) => k.startsWith('seen_')),
@@ -117,7 +144,7 @@ async function drawHistory(el) {
       } }, t('opt.history.clear'))),
     h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['what', 'type', 'items', 'size', 'date'].map((c) => h('th', {}, t(`opt.history.${c}`))))),
       h('tbody', {}, list.slice(0, 100).map((e) => h('tr', {}, h('td', {}, link(e)), h('td', {}, t(`opt.history.type.${{ 'zoom-links': 'transcripts', 'zoom-videos': 'videos', queue: 'queue' }[e.type] || 'course'}`)),
-        h('td', { class: 'num' }, `${e.successCount ?? e.itemCount ?? 0}`, e.failedCount ? h('span', { class: 'tag bad', style: 'margin-inline-start:6px' }, t('opt.history.failed', { n: e.failedCount })) : null),
+        h('td', { class: 'num', 'data-label': t('opt.history.items') }, `${e.successCount ?? e.itemCount ?? 0}`, e.failedCount ? h('span', { class: 'tag bad', style: 'margin-inline-start:6px' }, t('opt.history.failed', { n: e.failedCount })) : null),
         h('td', { class: 'num', style: 'white-space:nowrap' }, h('span', { dir: 'ltr' }, e.bytes ? formatSize(e.bytes) : '')), h('td', { class: 'num', style: 'white-space:nowrap' }, e.finishedAt ? MH.dateTime(e.finishedAt) : '')))))));
 }
 

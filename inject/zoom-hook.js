@@ -105,6 +105,7 @@
     }
     return false;
   }
+  // video:start
   function clickPlay() {
     const sels = ['.play-control', '.zm-control-button-play', 'button.play-button', '[aria-label="Play" i]', '[aria-label="הפעל" i]', '[title="Play" i]', '.center-play-btn', '.vjs-play-control', '.lti-recording-item-play-media', '[class*="play-media"]', 'div[role="button"][aria-label*="play" i]'];
     for (const sel of sels) { const el = document.querySelector(sel); if (el && !el.disabled) { el.click(); return true; } }
@@ -112,6 +113,7 @@
     for (const v of document.querySelectorAll('video')) { v.muted = true; v.play?.().catch(() => {}); }
     return false;
   }
+  // video:end
 
   window.__mhZoomHook = {
     state() {
@@ -134,6 +136,7 @@
         return isVtt(body) ? { ok: true, body } : { ok: false, status: res.status };
       } catch (e) { return { ok: false, error: String(e) }; }
     },
-    trackVtt, clickTranscript, clickPlay,
+    trackVtt, clickTranscript,
+    clickPlay, // video-only
   };
 })();

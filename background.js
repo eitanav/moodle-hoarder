@@ -1,9 +1,9 @@
 // Service worker. The parts live in bg/; this file wires them to Chrome's
 // events. Listeners must be registered on every start, before any await.
 importScripts(
-  'settings.js', 'i18n.js',
-  'lib/util.js', 'lib/net.js', 'lib/dates.js', 'lib/idb.js', 'lib/transcript.js', 'lib/highlights.js', 'lib/zoom-list.js',
-  'bg/common.js', 'bg/menus.js', 'bg/course.js', 'bg/zoom-player.js', 'bg/zoom.js', 'bg/reminders.js',
+  'settings.js', 'i18n.js', 'strings/study.js', 'strings/site.js', 'strings/exam.js', 'strings/transcriber.js',
+  'lib/util.js', 'lib/net.js', 'lib/site.js', 'lib/campus.js', 'lib/dates.js', 'lib/idb.js', 'lib/transcript.js', 'lib/exam-model.js', 'lib/classify.js', 'lib/highlights.js', 'lib/zoom-list.js', 'lib/ai.js', 'lib/transcriber.js', 'lib/news.js',
+  'bg/common.js', 'bg/menus.js', 'bg/course.js', 'bg/site.js', 'bg/zoom-player.js', 'bg/zoom.js', 'bg/reminders.js', 'bg/ai.js', 'bg/session.js', 'bg/news.js', 'bg/transcriber.js',
 );
 importScripts('dev/research.js'); // dev-only
 
@@ -41,9 +41,11 @@ async function migrate() {
   await chrome.storage.session.set({ mhSession: true });
   if (mhSession) {
     MH.resumeZoomJobs();
-    if ((await MH.getJob('course'))?.state === 'running' && !(await chrome.offscreen.hasDocument())) MH.markInterrupted('course');
+    MH.resumeAi();
+    MH.resumeLocal();
+    MH.checkCourseJob();
   } else {
     await chrome.storage.local.remove(['mhPopupState']);
-    MH.markInterrupted();
+    MH.markInterrupted().then(MH.resumeLocal);
   }
 })();

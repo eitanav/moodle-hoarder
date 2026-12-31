@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withBrowser, until } from './harness.mjs';
+import { withBrowser, until, sayYes } from './harness.mjs';
 
-const openPage = async (b, name) => { const p = await b.context.newPage(); p.on('pageerror', (e) => b.logs.push(`[page crash] ${e.message}`)); p.on('dialog', (d) => d.accept()); await p.goto(`chrome-extension://${b.id}/${name}`); return p; };
+const openPage = async (b, name) => { const p = await b.context.newPage(); p.on('pageerror', (e) => b.logs.push(`[page crash] ${e.message}`)); await sayYes(p); await p.goto(`chrome-extension://${b.id}/${name}`); return p; };
 const give = (p, ...files) => p.locator('#files').setInputFiles(files.map(([name, text]) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) })));
 const stars = (p) => p.locator('.hit .btn[aria-pressed="true"]').count();
 const VTT = 'WEBVTT\n\n00:01:00.000 --> 00:01:05.000\nזה יהיה במבחן, תרשמו.\n\n00:10:00.000 --> 00:10:05.000\nסתם משפט על חתולים.\n\n00:20:00.000 --> 00:20:05.000\nאת זה לא צריך לזכור.\n';
@@ -10,7 +10,7 @@ const PLAIN = Array.from({ length: 12 }, (_, i) => (i % 4 === 1 ? `נושא ${i}
 
 describe('Pages', { concurrency: 4 }, () => {
 test('exam page: a transcript without times', () => withBrowser(async (b) => {
-  const p = await openPage(b, 'highlights.html');
+  const p = await openPage(b, 'study.html');
   await give(p, ['lecture.txt', PLAIN]);
   await until(async () => (await p.locator('.hit').count()) >= 2, 'moments');
   const n = await p.locator('.hit').count();
@@ -25,10 +25,10 @@ test('exam page: a transcript without times', () => withBrowser(async (b) => {
 }));
 
 test('exam page: two tabs, same file names, and saving what is on screen', () => withBrowser(async (b) => {
-  const a = await openPage(b, 'highlights.html');
+  const a = await openPage(b, 'study.html');
   await give(a, ['transcript.vtt', VTT], ['other.txt', PLAIN]);
   await a.locator('.hit').first().waitFor();
-  const c = await openPage(b, 'highlights.html');
+  const c = await openPage(b, 'study.html');
   await c.locator('.hit').first().waitFor();
   await c.locator('.hit .btn').nth(0).click(); await until(async () => (await stars(c)) === 1, 'star 1');
   await a.evaluate(() => document.querySelectorAll('.hit .btn')[1].click()); // the older tab, still in the background
@@ -57,5 +57,18 @@ test('language follows Moodle, not Zoom or the browser', () => withBrowser(async
   p = await b.popup(await b.open('https://moodlearn.ariel.ac.il/user/profile.php'));
   await p.locator('.links a').first().waitFor();
   assert.equal(await p.evaluate(() => document.documentElement.lang), 'he');
+}));
+
+test('settings: the text of course files can be deleted, with its search data and nothing else', () => withBrowser(async (b) => {
+  await b.evalSw(async () => {
+    await MH.idb.put('docs', { id: '1|2|a.pdf', courseId: '1', courseName: 'קורס', name: 'a.pdf', pages: [{ n: 1, text: 'טקסט' }], at: 1 });
+    await MH.idb.put('transcripts', { id: 't1', topic: 'שיעור', date: '', text: 'שלום', stars: {}, at: 1 });
+    for (const id of ['doc|1|2|a.pdf|1|0', 'rec|t1|0']) await MH.idb.put('vectors', { id, model: 'm', hash: '', vec: new Int8Array(2), at: 1 });
+  });
+  const p = await openPage(b, 'options.html');
+  await p.locator('.set', { hasText: 'טקסט של קובצי הקורס' }).getByRole('button', { name: 'מחיקה' }).click();
+  await until(async () => (await b.evalSw(() => MH.idb.count('docs'))) === 0, 'the texts are gone');
+  await until(async () => (await b.evalSw(async () => (await MH.idb.all('vectors')).map((v) => v.id).join())) === 'rec|t1|0', 'and what was made from them');
+  assert.equal(await b.evalSw(() => MH.idb.count('transcripts')), 1);
 }));
 });

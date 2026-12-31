@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- logo.svg at 16 px: edges on whole pixels, no knot on the tassel, a solid
+       arrow. Only scripts/make-icons.mjs uses it. -->
+  <style>.cap { fill: #F98012 } .box { fill: #282828 } .arrow { fill: #FFF }</style>
+  <path class="box" d="M3 6.2 8 8.5 13 6.2V13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+  <path class="cap" d="M8 0 16 3.7 8 7.4 0 3.7ZM14 4h1v5h-1Z"/>
+  <path class="arrow" d="M7 9h2v2h2v1h-1v1H9v1H7v-1H6v-1H5v-1h2Z"/>
+</svg>

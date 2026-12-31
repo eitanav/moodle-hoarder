@@ -145,7 +145,7 @@ async function deepZoomResearch(shareUrl) {
 
 // Popup → worker: run the deep research, then store + download + notify.
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg?.type !== 'mh-deep-research' || !msg.shareUrl) return;
+  if (msg?.type !== 'mh-deep-research' || !msg.shareUrl || !MH.site.fromUs(sender)) return;
   (async () => {
     await chrome.storage.local.set({ mhLastResearch: { status: 'running', startedAt: Date.now() } });
     let report;

@@ -1,0 +1,19 @@
+CS 4710 Final Project
+
+Overview
+In this project you will train and evaluate a classifier on a dataset of your choice. The goal is to practise the full pipeline, from raw data to an honest evaluation.
+
+What to do
+1. Pick a public dataset with at least 5,000 rows and describe it in one paragraph.
+2. Clean the data and explain every decision you made (missing values, outliers, encoding).
+3. Train two different models, one of which must be a baseline such as logistic regression.
+4. Evaluate both models with cross-validation. Report accuracy, precision, recall and a confusion matrix.
+5. Discuss one failure case: find examples the model gets wrong and suggest why.
+
+Deliverables
+- A Jupyter notebook that runs from top to bottom
+- A 4-page report in the IEEE two-column format
+- A link to a GitHub repository with your code
+
+Teams of two. Individual work requires approval. Projects are due Jan 31 at 5 pm. No extensions.
+Generative AI tools may be used for debugging, but you must disclose how you used them.

@@ -1,0 +1,12 @@
+/* The "what is new" card at the top of the popup, see ui/news.js */
+#news { flex: none; max-height: 230px; overflow-y: auto; }
+.news { padding: 8px 14px 10px; border-bottom: 1px solid var(--border-subtle); background: var(--accent-soft); font-size: var(--text-meta); }
+.news-top { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.news-top h2 { flex: 1; font-size: var(--text-title); font-weight: 600; }
+.news ul { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.news li { display: flex; align-items: center; gap: 8px; }
+.news-txt { flex: 1; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.news-txt strong { display: block; font-weight: 600; }
+.news-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.news-end { display: flex; gap: 8px; margin-top: 8px; }
+.news-end > .quiet:first-child { margin-inline-start: -10px; } /* its text lines up with the text above */
