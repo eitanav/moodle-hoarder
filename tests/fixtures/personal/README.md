@@ -1,0 +1,1 @@
+Pages of an imaginary student portal: a table for layout around everything, frames, repeated headings, merged cells, summary rows. All courses, numbers and people are made up; nothing here was copied from a real site.
